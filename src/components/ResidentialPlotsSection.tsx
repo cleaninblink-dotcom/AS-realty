@@ -70,7 +70,8 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
       // Budget filter (Total Price in ₹)
       if (budgetFilter !== 'all') {
         const price = prop.price_value;
-        if (budgetFilter === 'under-80l' && price >= 8000000) return false;
+        if (budgetFilter === 'under-50l' && price >= 5000000) return false;
+        if (budgetFilter === '50l-80l' && (price < 5000000 || price >= 8000000)) return false;
         if (budgetFilter === '80l-1cr' && (price < 8000000 || price > 10000000)) return false;
         if (budgetFilter === '1cr-2cr' && (price <= 10000000 || price > 20000000)) return false;
         if (budgetFilter === 'above-2cr' && price <= 20000000) return false;
@@ -79,7 +80,8 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
       // Area filter (sq. ft.)
       if (areaFilter !== 'all') {
         const sqft = prop.sqft ?? 0;
-        if (areaFilter === 'up-to-1500' && sqft > 1500) return false;
+        if (areaFilter === 'up-to-1000' && sqft > 1000) return false;
+        if (areaFilter === '1001-1500' && (sqft <= 1000 || sqft > 1500)) return false;
         if (areaFilter === '1501-2000' && (sqft <= 1500 || sqft > 2000)) return false;
         if (areaFilter === '2001-3000' && (sqft <= 2000 || sqft > 3000)) return false;
         if (areaFilter === 'above-3000' && sqft <= 3000) return false;
@@ -224,7 +226,8 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
                   className="w-full px-3 py-2.5 bg-[#F0F7FF] border border-blue-200 rounded-xl text-[#0B2545] text-xs sm:text-sm font-medium focus:outline-none focus:border-[#2563EB] focus:bg-white transition-colors cursor-pointer"
                 >
                   <option value="all">All Budgets</option>
-                  <option value="under-80l">Under ₹80 Lakh</option>
+                  <option value="under-50l">Under ₹50 Lakh</option>
+                  <option value="50l-80l">₹50 Lakh – ₹80 Lakh</option>
                   <option value="80l-1cr">₹80 Lakh – ₹1 Crore</option>
                   <option value="1cr-2cr">₹1 Crore – ₹2 Crore</option>
                   <option value="above-2cr">Above ₹2 Crore</option>
@@ -247,7 +250,8 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
                   className="w-full px-3 py-2.5 bg-[#F0F7FF] border border-blue-200 rounded-xl text-[#0B2545] text-xs sm:text-sm font-medium focus:outline-none focus:border-[#2563EB] focus:bg-white transition-colors cursor-pointer"
                 >
                   <option value="all">All Areas (sq. ft.)</option>
-                  <option value="up-to-1500">Up to 1,500 sq. ft.</option>
+                  <option value="up-to-1000">Up to 1,000 sq. ft.</option>
+                  <option value="1001-1500">1,001 – 1,500 sq. ft.</option>
                   <option value="1501-2000">1,501 – 2,000 sq. ft.</option>
                   <option value="2001-3000">2,001 – 3,000 sq. ft.</option>
                   <option value="above-3000">Above 3,000 sq. ft.</option>
