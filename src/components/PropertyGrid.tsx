@@ -140,7 +140,7 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
   return (
     <section
       id="agricultural-land-section"
-      className="pt-28 pb-16 sm:pt-36 sm:pb-20 bg-[#F8F9FA] relative"
+      className="pt-36 pb-16 sm:pt-40 lg:pt-36 sm:pb-20 scroll-mt-28 bg-[#F8F9FA] relative"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}

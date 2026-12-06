@@ -125,7 +125,7 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
   return (
     <section
       id="residential-plots-section"
-      className={`py-16 sm:py-24 relative overflow-hidden border-y border-blue-200/80 transition-all duration-700 ease-in-out ${
+      className={`py-16 sm:py-24 scroll-mt-28 relative overflow-hidden border-y border-blue-200/80 transition-all duration-700 ease-in-out ${
         isActiveTheme
           ? 'bg-gradient-to-b from-[#EAF2FF] via-[#F2F7FF] to-[#E6F0FD]'
           : 'bg-gradient-to-b from-[#EFF6FF] via-[#F5F9FF] to-[#EDF4FC]'

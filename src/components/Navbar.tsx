@@ -6,6 +6,10 @@ import {
   ChevronRight,
   Instagram,
   MessageSquare,
+  Home,
+  Trees,
+  ArrowDown,
+  ArrowUp,
 } from 'lucide-react';
 import { COMPANY_DETAILS } from '../data/properties';
 
@@ -222,6 +226,50 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
+        </div>
+      </div>
+
+      {/* Mobile & Tablet Contextual Top Switcher Bar */}
+      <div
+        className={`lg:hidden mt-2.5 pt-2 border-t transition-colors duration-700 ${
+          isBlueTheme ? 'border-[#60A5FA]/20' : 'border-[#C5A059]/20'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold tracking-wide text-slate-300 flex items-center gap-1.5 truncate">
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                isBlueTheme ? 'bg-[#60A5FA]' : 'bg-[#C5A059]'
+              }`}
+            />
+            <span className="truncate">
+              {isBlueTheme ? 'Residential Plots' : 'Agricultural Land'}
+            </span>
+          </span>
+
+          {!isBlueTheme ? (
+            <button
+              id="mobile-switch-to-residential-btn"
+              type="button"
+              onClick={() => handleNavClick('residential-plots-section')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] hover:from-[#1E40AF] hover:to-[#1D4ED8] text-white border border-blue-300/40 font-bold text-[11px] uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer shrink-0"
+            >
+              <Home className="w-3.5 h-3.5 text-sky-200 shrink-0" />
+              <span>Residential Plots</span>
+              <ArrowDown className="w-3 h-3 text-sky-200 shrink-0" />
+            </button>
+          ) : (
+            <button
+              id="mobile-switch-to-agricultural-btn"
+              type="button"
+              onClick={() => handleNavClick('agricultural-land-section')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D3823] hover:bg-[#072618] text-[#E6C687] border border-[#C5A059]/60 font-bold text-[11px] uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer shrink-0"
+            >
+              <Trees className="w-3.5 h-3.5 text-[#E6C687] shrink-0" />
+              <span>Agricultural Land</span>
+              <ArrowUp className="w-3 h-3 text-[#E6C687] shrink-0" />
+            </button>
+          )}
         </div>
       </div>
 
