@@ -3,20 +3,162 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/assets/aistudio/image_b9d33584.png" />
-    <title>Nagpur Acres | Defining Elite Living in Nagpur - Aditya Shivpeth</title>
-    <meta name="description" content="Discover premier luxury residences, penthouses, sanctioned plots, and farm/field estates in Nagpur curated by Nagpur Acres under the leadership of Aditya Shivpeth. Schedule VIP site visits directly." />
-    <meta property="og:title" content="Nagpur Acres | Defining Elite Living in Nagpur" />
-    <meta property="og:description" content="Discover premier luxury residences, penthouses, sanctioned plots, and farm/field estates in Nagpur curated by Nagpur Acres under the leadership of Aditya Shivpeth." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#0D3823" />
+
+    <!-- Primary SEO Meta Tags -->
+    <title>Nagpur Acres – Verified Land &amp; Farmhouses in Nagpur</title>
+    <meta
+      name="description"
+      content="Explore verified agricultural land, lake-touch farmhouses, and highway-touch plots near Nagpur with Nagpur Acres by Aditya Shivpeth. Book a site visit today."
+    />
+    <link rel="canonical" id="canonical-link" href="/" />
+
+    <!-- Google Search & Browser Favicons (48px multiples + root favicon.ico) -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- OpenGraph / Social Share Cards -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nagpur Acres" />
+    <meta property="og:url" id="og-url" content="/" />
+    <meta property="og:title" content="Nagpur Acres – Verified Land &amp; Farmhouses in Nagpur" />
+    <meta
+      property="og:description"
+      content="Explore verified agricultural land, lake-touch farmhouses, and highway-touch plots near Nagpur with Nagpur Acres by Aditya Shivpeth. Book a site visit today."
+    />
+    <meta property="og:image" id="og-image" content="/logo.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Nagpur Acres Official Logo" />
+
+    <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="twitter:title" content="Nagpur Acres – Verified Land &amp; Farmhouses in Nagpur" />
+    <meta
+      name="twitter:description"
+      content="Explore verified agricultural land, lake-touch farmhouses, and highway-touch plots near Nagpur with Nagpur Acres by Aditya Shivpeth. Book a site visit today."
+    />
+    <meta name="twitter:image" id="twitter-image" content="/logo.png" />
+    <meta name="twitter:image:alt" content="Nagpur Acres Official Logo" />
+
+    <!-- Schema.org Structured Data (Google Search Organization Logo & RealEstateAgent) -->
+    <script type="application/ld+json" id="org-jsonld">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": ["Organization", "RealEstateAgent"],
+            "@id": "/#organization",
+            "name": "Nagpur Acres",
+            "url": "/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "/logo.png",
+              "contentUrl": "/logo.png",
+              "width": 512,
+              "height": 512,
+              "caption": "Nagpur Acres Logo"
+            },
+            "image": "/logo.png",
+            "description": "Verified agricultural land, lake-touch farmhouses, and highway-touch plots near Nagpur led by Aditya Shivpeth.",
+            "founder": {
+              "@type": "Person",
+              "name": "Aditya Shivpeth"
+            },
+            "telephone": "+91-87677-82263",
+            "email": "concierge@nagpuracres.in",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Suite 401, Imperial Heights, VIP Road, Civil Lines",
+              "addressLocality": "Nagpur",
+              "addressRegion": "MH",
+              "postalCode": "440001",
+              "addressCountry": "IN"
+            },
+            "areaServed": {
+              "@type": "City",
+              "name": "Nagpur"
+            },
+            "sameAs": [
+              "https://www.instagram.com/nagpur.acres"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "/#website",
+            "name": "Nagpur Acres",
+            "url": "/",
+            "publisher": {
+              "@id": "/#organization"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <!-- Resolve absolute origin URLs for Googlebot & crawlers on any deployment domain -->
+    <script>
+      (function () {
+        var origin = window.location.origin;
+        var pageUrl = origin + window.location.pathname;
+        var logoUrl = origin + '/logo.png';
+
+        var canonical = document.getElementById('canonical-link');
+        if (canonical) canonical.setAttribute('href', pageUrl);
+
+        var ogUrl = document.getElementById('og-url');
+        if (ogUrl) ogUrl.setAttribute('content', pageUrl);
+
+        var ogImg = document.getElementById('og-image');
+        if (ogImg) ogImg.setAttribute('content', logoUrl);
+
+        var twImg = document.getElementById('twitter-image');
+        if (twImg) twImg.setAttribute('content', logoUrl);
+
+        var ldEl = document.getElementById('org-jsonld');
+        if (ldEl && ldEl.textContent) {
+          try {
+            var data = JSON.parse(ldEl.textContent);
+            if (Array.isArray(data['@graph'])) {
+              var org = data['@graph'][0];
+              if (org) {
+                org['@id'] = origin + '/#organization';
+                org.url = origin + '/';
+                org.image = logoUrl;
+                if (org.logo && typeof org.logo === 'object') {
+                  org.logo.url = logoUrl;
+                  org.logo.contentUrl = logoUrl;
+                }
+              }
+              var site = data['@graph'][1];
+              if (site) {
+                site['@id'] = origin + '/#website';
+                site.url = origin + '/';
+                if (site.publisher) site.publisher['@id'] = origin + '/#organization';
+              }
+            }
+            ldEl.textContent = JSON.stringify(data);
+          } catch (e) {}
+        }
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body class="bg-[#F8F9FA] text-[#0F172A] antialiased selection:bg-[#C5A059] selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

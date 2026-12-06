@@ -13,7 +13,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Property } from '../types';
-import { COMPANY_DETAILS } from '../data/properties';
+import { COMPANY_DETAILS, PROPERTIES } from '../data/properties';
 
 export interface BookVisitModalProps {
   isOpen: boolean;
@@ -34,15 +34,12 @@ export interface BookingSubmissionSummary {
 }
 
 const PROPERTY_OPTIONS = [
-  'PROPERTY 01 (5 Acres • ₹18 Lakh/Acre • Total: ₹90 Lakh • 32 KM from Nagpur)',
-  'PROPERTY 02 (6.67 Acres • Lake Touch 🌊 • ₹19 Lakh/Acre • Total: ₹1.2663 Cr • 60 KM)',
-  'PROPERTY 03 (1.75 Acres • ₹25 Lakh/Acre • Total: ₹43.75 Lakh • 32 KM from Nagpur)',
-  'PROPERTY 04 (Flexible Land Availability • ₹28 Lakh/Acre • 30 KM from Nagpur)',
-  'PROPERTY 05 (2.92 Acres • ₹32 Lakh/Acre • Total: ₹93.44 Lakh • 57 KM from Nagpur)',
-  'PROPERTY 06 (1.75 Acres • Highway Touch 🛣️ • Total: ₹1.80 Cr • Near Saoner Road)',
-  'PROPERTY 07 (1.75 Acres • ₹24 Lakh/Acre • Total: ₹42 Lakh • 30 KM from Nagpur)',
-  'All 7 Land Holdings Portfolio Review with Aditya Shivpeth',
-  'Custom Land Demarcation & Acquisition Mandate (+91 87677 82263)',
+  ...PROPERTIES.filter((p) => p.status !== 'Sold Out' && p.status !== 'Sold').map(
+    (p) =>
+      `PROPERTY ${p.propertyNumber} — ${p.name} (${p.totalLand} • ${p.totalPrice} • ${p.location})`
+  ),
+  `All ${PROPERTIES.length} Land Holdings Portfolio Review with ${COMPANY_DETAILS.founder}`,
+  `Custom Land Demarcation & Acquisition Mandate (${COMPANY_DETAILS.phoneDisplay})`,
 ];
 
 export const BookVisitModal: React.FC<BookVisitModalProps> = ({
@@ -65,7 +62,7 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
   useEffect(() => {
     if (selectedProperty) {
       const match = PROPERTY_OPTIONS.find((opt) =>
-        opt.includes(`PROPERTY ${selectedProperty.propertyNumber}`)
+        opt.startsWith(`PROPERTY ${selectedProperty.propertyNumber} `)
       );
       if (match) {
         setAdvisoryDomain(match);

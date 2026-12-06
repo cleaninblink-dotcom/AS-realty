@@ -45,18 +45,18 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
         {/* Primary Action Buttons */}
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <a
-            href="#properties-section"
+            href="#agricultural-land-section"
             className="flex items-center gap-2.5 px-7 py-4 rounded-xl bg-gradient-to-r from-[#C5A059] via-[#D4AF37] to-[#E6C687] hover:from-[#B8924B] hover:to-[#D9B97A] text-[#0D3823] font-bold text-sm tracking-wider uppercase shadow-xl shadow-[#C5A059]/25 transition-all transform active:scale-95 cursor-pointer"
           >
             <Sparkles className="w-4 h-4 text-[#0D3823]" />
-            <span>Explore All 15 Properties</span>
+            <span>Explore Agricultural Land</span>
           </a>
 
           <a
-            href="#comparison-section"
+            href="#residential-plots-section"
             className="flex items-center gap-2 px-6 py-4 rounded-xl bg-[#072618]/85 hover:bg-[#072618] border border-[#C5A059]/40 text-white font-medium text-sm tracking-wider transition-all"
           >
-            <span>Property Comparison Table</span>
+            <span>Residential Plots for Sale</span>
             <ArrowRight className="w-4 h-4 text-[#E6C687]" />
           </a>
         </div>

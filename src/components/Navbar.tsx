@@ -6,21 +6,25 @@ import {
   ChevronRight,
   Instagram,
   MessageSquare,
-  Calendar,
 } from 'lucide-react';
 import { COMPANY_DETAILS } from '../data/properties';
 
 interface NavbarProps {
+  activeTheme: 'agricultural' | 'residential';
   onOpenBooking: () => void;
   onScrollToSection: (sectionId: string) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
+  activeTheme,
   onOpenBooking,
   onScrollToSection,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoError, setLogoError] = useState(false);
+
+  const isBlueTheme = activeTheme === 'residential';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -30,10 +34,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const [logoError, setLogoError] = useState(false);
-
   const navLinks = [
-    { name: 'All 15 Properties', id: 'properties-section' },
+    { name: 'Agricultural Land for Sale', id: 'agricultural-land-section' },
+    { name: 'Residential Plots for Sale', id: 'residential-plots-section' },
     { name: 'Property Comparison', id: 'comparison-section' },
     { name: 'About Nagpur Acres', id: 'about-us-section' },
     { name: 'Founder Profile', id: 'founder-section' },
@@ -50,10 +53,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header
       id="main-navigation-header"
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-        isScrolled
-          ? 'bg-[#0D3823]/95 backdrop-blur-md border-b border-[#C5A059]/30 py-2.5 sm:py-3 shadow-lg shadow-[#0D3823]/30'
-          : 'bg-[#0D3823] py-3.5 sm:py-4 border-b border-[#072618]'
+      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-700 ease-in-out ${
+        isBlueTheme
+          ? isScrolled
+            ? 'bg-[#0B2545]/95 backdrop-blur-md border-b border-[#60A5FA]/35 py-2.5 sm:py-3 shadow-lg shadow-[#0B2545]/30'
+            : 'bg-[#0B2545] py-3.5 sm:py-4 border-b border-[#071A33]'
+          : isScrolled
+            ? 'bg-[#0D3823]/95 backdrop-blur-md border-b border-[#C5A059]/30 py-2.5 sm:py-3 shadow-lg shadow-[#0D3823]/30'
+            : 'bg-[#0D3823] py-3.5 sm:py-4 border-b border-[#072618]'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
@@ -62,8 +69,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           className="flex items-center gap-3 cursor-pointer group select-none"
         >
-          {/* Custom Logo Image with Gold Frame & Monogram Fallback */}
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-black border border-[#C5A059]/80 overflow-hidden flex items-center justify-center shadow-md group-hover:border-[#E6C687] transition-all shrink-0">
+          {/* Custom Logo Image with Accent Frame & Monogram Fallback */}
+          <div
+            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-black border overflow-hidden flex items-center justify-center shadow-md transition-all duration-700 shrink-0 ${
+              isBlueTheme
+                ? 'border-[#60A5FA]/80 group-hover:border-[#93C5FD]'
+                : 'border-[#C5A059]/80 group-hover:border-[#E6C687]'
+            }`}
+          >
             {!logoError && COMPANY_DETAILS.logoUrl ? (
               <img
                 src={COMPANY_DETAILS.logoUrl}
@@ -73,7 +86,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onError={() => setLogoError(true)}
               />
             ) : (
-              <span className="font-cinzel text-lg sm:text-xl font-bold tracking-tighter text-[#E6C687]">
+              <span
+                className={`font-cinzel text-lg sm:text-xl font-bold tracking-tighter transition-colors duration-700 ${
+                  isBlueTheme ? 'text-[#93C5FD]' : 'text-[#E6C687]'
+                }`}
+              >
                 NA
               </span>
             )}
@@ -81,12 +98,65 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div>
             <span className="font-cinzel text-lg sm:text-xl md:text-2xl font-bold tracking-widest text-white flex items-center gap-1.5">
-              NAGPUR <span className="text-[#C5A059]">ACRES</span>
+              NAGPUR{' '}
+              <span
+                className={`transition-colors duration-700 ${
+                  isBlueTheme ? 'text-[#60A5FA]' : 'text-[#C5A059]'
+                }`}
+              >
+                ACRES
+              </span>
             </span>
           </div>
         </div>
 
-
+        {/* Desktop Section Links */}
+        <nav aria-label="Property sections" className="hidden lg:flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleNavClick('agricultural-land-section')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all duration-500 cursor-pointer ${
+              !isBlueTheme
+                ? 'bg-[#072618] text-[#E6C687] border border-[#C5A059]/40'
+                : 'text-slate-200 hover:text-white hover:bg-white/10 border border-transparent'
+            }`}
+          >
+            Agricultural Land
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavClick('residential-plots-section')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all duration-500 cursor-pointer ${
+              isBlueTheme
+                ? 'bg-[#1D4ED8] text-white border border-[#93C5FD]/50 shadow-sm shadow-blue-950/30'
+                : 'text-slate-200 hover:text-[#E6C687] hover:bg-white/10 border border-transparent'
+            }`}
+          >
+            Residential Plots
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavClick('comparison-section')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors duration-500 cursor-pointer ${
+              isBlueTheme
+                ? 'text-slate-200 hover:text-[#93C5FD]'
+                : 'text-slate-200 hover:text-[#E6C687]'
+            }`}
+          >
+            Comparison
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavClick('contact-section')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors duration-500 cursor-pointer ${
+              isBlueTheme
+                ? 'text-slate-200 hover:text-[#93C5FD]'
+                : 'text-slate-200 hover:text-[#E6C687]'
+            }`}
+          >
+            Contact
+          </button>
+        </nav>
 
         {/* Action Group: Consultations, Instagram & Schedule Button */}
         <div className="hidden sm:flex items-center gap-2.5">
@@ -96,10 +166,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             href={COMPANY_DETAILS.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#072618] border border-[#C5A059]/40 hover:border-[#E6C687] text-xs font-semibold text-slate-200 hover:text-[#E6C687] transition-all group"
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold text-slate-200 transition-all duration-700 group ${
+              isBlueTheme
+                ? 'bg-[#071A33] border-[#60A5FA]/40 hover:border-[#93C5FD] hover:text-[#93C5FD]'
+                : 'bg-[#072618] border-[#C5A059]/40 hover:border-[#E6C687] hover:text-[#E6C687]'
+            }`}
             title={`Follow us on Instagram ${COMPANY_DETAILS.instagramHandle}`}
           >
-            <Instagram className="w-3.5 h-3.5 text-[#E6C687] group-hover:scale-110 transition-transform" />
+            <Instagram
+              className={`w-3.5 h-3.5 group-hover:scale-110 transition-all duration-700 ${
+                isBlueTheme ? 'text-[#93C5FD]' : 'text-[#E6C687]'
+              }`}
+            />
             <span className="hidden xl:inline text-[11px]">Follow</span>
           </a>
 
@@ -107,9 +185,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             id="nav-contact-us-button"
             onClick={() => onOpenBooking()}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-[#C5A059] via-[#D4AF37] to-[#E6C687] hover:from-[#B8924B] hover:to-[#D9B97A] text-[#0D3823] font-bold text-xs uppercase tracking-wider shadow-md shadow-[#C5A059]/20 transition-all transform active:scale-95 cursor-pointer"
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-wider shadow-md transition-all duration-700 transform active:scale-95 cursor-pointer ${
+              isBlueTheme
+                ? 'bg-gradient-to-r from-[#2563EB] via-[#3B82F6] to-[#0284C7] hover:from-[#1D4ED8] hover:to-[#0369A1] text-white shadow-blue-950/30'
+                : 'bg-gradient-to-r from-[#C5A059] via-[#D4AF37] to-[#E6C687] hover:from-[#B8924B] hover:to-[#D9B97A] text-[#0D3823] shadow-[#C5A059]/20'
+            }`}
           >
-            <Building className="w-3.5 h-3.5 text-[#0D3823]" />
+            <Building
+              className={`w-3.5 h-3.5 transition-colors duration-700 ${
+                isBlueTheme ? 'text-white' : 'text-[#0D3823]'
+              }`}
+            />
             <span>Schedule Meeting</span>
           </button>
         </div>
@@ -118,14 +204,20 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex sm:hidden items-center gap-2">
           <button
             onClick={() => onOpenBooking()}
-            className="px-2.5 py-1.5 rounded-lg bg-[#C5A059] text-[#0D3823] font-bold text-[11px] uppercase tracking-wider cursor-pointer"
+            className={`px-2.5 py-1.5 rounded-lg font-bold text-[11px] uppercase tracking-wider transition-colors duration-700 cursor-pointer ${
+              isBlueTheme
+                ? 'bg-[#2563EB] text-white'
+                : 'bg-[#C5A059] text-[#0D3823]'
+            }`}
           >
             Book Visit
           </button>
 
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-lg bg-[#072618] border border-white/15 text-slate-200 hover:text-white focus:outline-none cursor-pointer"
+            className={`p-2 rounded-lg border border-white/15 text-slate-200 hover:text-white focus:outline-none transition-colors duration-700 cursor-pointer ${
+              isBlueTheme ? 'bg-[#071A33]' : 'bg-[#072618]'
+            }`}
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -135,13 +227,21 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="sm:hidden bg-[#0D3823] border-b border-[#C5A059]/30 px-6 py-6 space-y-4 backdrop-blur-xl animate-fadeIn">
+        <div
+          className={`sm:hidden border-b px-6 py-6 space-y-4 backdrop-blur-xl animate-fadeIn transition-colors duration-700 ${
+            isBlueTheme
+              ? 'bg-[#0B2545] border-[#60A5FA]/30'
+              : 'bg-[#0D3823] border-[#C5A059]/30'
+          }`}
+        >
           <div className="flex flex-col gap-2">
             {navLinks.map((link) => (
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className="flex items-center justify-between text-left py-2.5 text-xs uppercase tracking-wider text-slate-200 hover:text-[#E6C687] border-b border-white/10"
+                className={`flex items-center justify-between text-left py-2.5 text-xs uppercase tracking-wider text-slate-200 border-b border-white/10 transition-colors ${
+                  isBlueTheme ? 'hover:text-[#93C5FD]' : 'hover:text-[#E6C687]'
+                }`}
               >
                 <span>{link.name}</span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -155,7 +255,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setMobileMenuOpen(false);
                 onOpenBooking();
               }}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-gradient-to-r from-[#C5A059] to-[#E6C687] text-[#0D3823] font-bold text-xs uppercase tracking-wider shadow-md cursor-pointer"
+              className={`w-full flex items-center justify-center gap-2 py-3 rounded-lg font-bold text-xs uppercase tracking-wider shadow-md cursor-pointer transition-all duration-700 ${
+                isBlueTheme
+                  ? 'bg-gradient-to-r from-[#2563EB] to-[#0284C7] text-white'
+                  : 'bg-gradient-to-r from-[#C5A059] to-[#E6C687] text-[#0D3823]'
+              }`}
             >
               <Building className="w-4 h-4" />
               <span>Schedule Consultation</span>
@@ -165,7 +269,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               href={`https://wa.me/${COMPANY_DETAILS.whatsappNumber}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs"
+              className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-white font-medium text-xs transition-colors duration-700 ${
+                isBlueTheme
+                  ? 'bg-[#1D4ED8] hover:bg-[#1E40AF]'
+                  : 'bg-emerald-600 hover:bg-emerald-500'
+              }`}
             >
               <MessageSquare className="w-4 h-4" />
               <span>Direct WhatsApp: {COMPANY_DETAILS.phoneDisplay}</span>

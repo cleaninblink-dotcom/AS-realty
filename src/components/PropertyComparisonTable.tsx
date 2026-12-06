@@ -25,6 +25,11 @@ export const PropertyComparisonTable: React.FC<PropertyComparisonTableProps> = (
   onSelectProperty,
   onBookVisit,
 }) => {
+  const availableCount = properties.filter(
+    (p) => p.status !== 'Sold Out' && p.status !== 'Sold'
+  ).length;
+  const soldOutCount = properties.length - availableCount;
+
   return (
     <section id="comparison-section" className="py-16 sm:py-20 bg-white relative border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -38,7 +43,7 @@ export const PropertyComparisonTable: React.FC<PropertyComparisonTableProps> = (
             Property Comparison
           </h2>
           <p className="mt-3 text-sm sm:text-base text-slate-600 font-light max-w-2xl mx-auto leading-relaxed">
-            Transparent breakdown of all 7 verified land holdings near Nagpur. Compare acreage, total investment outlay, per-acre rates, and distinct locational advantages.
+            Transparent breakdown of all {properties.length} verified land holdings near Nagpur. Compare acreage, total investment outlay, per-acre rates, and distinct locational advantages.
           </p>
         </div>
 
@@ -52,7 +57,7 @@ export const PropertyComparisonTable: React.FC<PropertyComparisonTableProps> = (
               </span>
               <div>
                 <h3 className="font-serif-luxury font-bold text-base sm:text-lg text-white">
-                  Nagpur Acres — Complete 7 Land Holdings Matrix
+                  Nagpur Acres — Complete {properties.length} Land Holdings Matrix
                 </h3>
                 <p className="text-xs text-slate-300">
                   All parcels verified with clear 7/12 &amp; 8A title extracts
@@ -60,11 +65,16 @@ export const PropertyComparisonTable: React.FC<PropertyComparisonTableProps> = (
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                All 7 Available
+                {availableCount} Available
               </span>
+              {soldOutCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600/90 text-white border border-red-400/40 font-semibold">
+                  {soldOutCount} Sold Out
+                </span>
+              )}
             </div>
           </div>
 
@@ -84,28 +94,46 @@ export const PropertyComparisonTable: React.FC<PropertyComparisonTableProps> = (
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
                 {properties.map((prop, idx) => {
-                  const isSpecial = Boolean(prop.specialFeature);
+                  const isSoldOut = prop.status === 'Sold Out' || prop.status === 'Sold';
                   return (
                     <tr
                       key={prop.id}
                       className={`hover:bg-amber-50/40 transition-colors group ${
-                        idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'
+                        isSoldOut
+                          ? 'bg-red-50/30'
+                          : idx % 2 === 1
+                            ? 'bg-slate-50/50'
+                            : 'bg-white'
                       }`}
                     >
                       {/* Property Number & Title */}
                       <td className="py-4 px-4 sm:px-6 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <span className="w-8 h-8 rounded-lg bg-[#0D3823] text-[#E6C687] font-bold text-xs flex items-center justify-center font-mono shrink-0 shadow-xs">
+                          <span className={`w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center font-mono shrink-0 shadow-xs ${
+                            isSoldOut ? 'bg-red-700 text-white' : 'bg-[#0D3823] text-[#E6C687]'
+                          }`}>
                             {prop.propertyNumber}
                           </span>
                           <div>
                             <span className="font-bold text-[#0D3823] text-sm group-hover:text-[#C5A059] transition-colors block">
-                              Property {prop.propertyNumber}
+                              {prop.name}
                             </span>
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                              {prop.status}
-                            </span>
+                            {isSoldOut ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white border border-red-700">
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                Sold Out
+                              </span>
+                            ) : prop.status === 'Urgent Sale' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-600 text-white border border-amber-700">
+                                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                Urgent Sale
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                {prop.status}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -204,13 +232,13 @@ export const PropertyComparisonTable: React.FC<PropertyComparisonTableProps> = (
             </div>
 
             <a
-              href={`https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent('Hello Aditya Shivpeth, I would like to review the complete 15 properties portfolio and title records.')}`}
+              href={`https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(`Hello Aditya Shivpeth, I would like to review the complete ${properties.length} properties portfolio and title records.`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 font-bold text-emerald-700 hover:text-emerald-800 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>Download Full 15-Property Portfolio on WhatsApp</span>
+              <span>Download Full {properties.length}-Property Portfolio on WhatsApp</span>
             </a>
           </div>
         </div>

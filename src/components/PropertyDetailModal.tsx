@@ -22,17 +22,20 @@ import {
 } from 'lucide-react';
 import { Property } from '../types';
 import { COMPANY_DETAILS, getPropertyWhatsAppUrl } from '../data/properties';
+import { PropertyImageMedia } from './PropertyImageMedia';
 
 interface PropertyDetailModalProps {
   property: Property | null;
   onClose: () => void;
   onBookNow: (property: Property) => void;
+  onUploadImage?: (propertyId: string | number, dataUrl: string) => void;
 }
 
 export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
   property,
   onClose,
   onBookNow,
+  onUploadImage,
 }) => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -72,10 +75,13 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
 
   if (!property) return null;
 
-  const allImages = [
-    property.imageUrl || property.heroImage,
-    ...(property.gallery || []),
-  ].filter(Boolean);
+  const allImages = Array.from(
+    new Set(
+      [property.imageUrl || property.heroImage, ...(property.gallery || [])].filter(
+        (img): img is string => Boolean(img && img.trim())
+      )
+    )
+  );
 
   const handleNextImage = () => {
     if (allImages.length <= 1) return;
@@ -115,9 +121,12 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
     }
   };
 
+  const isResidential = property.category === 'residential';
   const isLakeTouch = property.specialFeature?.includes('Lake');
   const isHighwayTouch = property.specialFeature?.includes('Highway');
   const isFlexible = property.specialFeature?.includes('Flexible');
+  const isSoldOut = property.status === 'Sold Out' || property.status === 'Sold';
+  const isUrgentSale = property.status === 'Urgent Sale';
 
   return (
     <div
@@ -181,12 +190,16 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
 
         {/* Scrollable Modal Body */}
         <div className="flex-1 overflow-y-auto overscroll-contain pb-24 sm:pb-6">
-          {/* Main Visual Carousel (100% clean photo, no overlaid text) */}
-          <div className="relative bg-slate-900 aspect-[16/10] sm:aspect-[21/9] overflow-hidden select-none">
-            <img
+          {/* Main Visual Carousel */}
+          <div className="relative bg-slate-100 aspect-[16/10] sm:aspect-[21/9] overflow-hidden select-none">
+            <PropertyImageMedia
               src={allImages[activeImageIndex] || property.imageUrl}
               alt={`${propertyName} - View ${activeImageIndex + 1}`}
-              className="w-full h-full object-cover transition-all duration-300"
+              isSoldOut={isSoldOut}
+              size="modal"
+              onUploadImage={
+                onUploadImage ? (dataUrl) => onUploadImage(property.id, dataUrl) : undefined
+              }
             />
 
             {/* Image Navigation Controls */}
@@ -235,10 +248,22 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#0D3823] text-[#E6C687] border border-[#C5A059]/40 shadow-xs">
                     {property.name}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                    {property.status}
-                  </span>
+                  {isSoldOut ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-red-600 text-white border border-red-700 shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      Sold Out
+                    </span>
+                  ) : isUrgentSale ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-600 text-white border border-amber-700 shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                      Urgent Sale
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                      {property.status}
+                    </span>
+                  )}
                   <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                     {property.type}
                   </span>
@@ -270,107 +295,206 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
                 </span>
               </div>
             </div>
-            {/* The 4-Box Key Specification Cards */}
+            {/* Official Specifications Grid */}
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#0D3823] mb-3 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
-                Official Land Specifications
+              <h3 className={`text-xs font-bold uppercase tracking-wider mb-3 flex items-center gap-1.5 ${isResidential ? 'text-[#0B2545]' : 'text-[#0D3823]'}`}>
+                <Sparkles className={`w-3.5 h-3.5 ${isResidential ? 'text-[#2563EB]' : 'text-[#C5A059]'}`} />
+                {isResidential ? 'Plot Specifications' : 'Official Land Specifications'}
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                {/* 1. Total Land Area */}
-                <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Total Land
-                  </span>
-                  <div className="flex items-center gap-1.5 font-bold text-sm text-[#0D3823] mt-1">
-                    {isLakeTouch ? (
-                      <Waves className="w-4 h-4 text-cyan-600 shrink-0" />
-                    ) : isHighwayTouch ? (
-                      <Route className="w-4 h-4 text-amber-600 shrink-0" />
-                    ) : isFlexible ? (
-                      <Layers className="w-4 h-4 text-purple-600 shrink-0" />
-                    ) : (
-                      <Trees className="w-4 h-4 text-emerald-600 shrink-0" />
-                    )}
-                    <span className="truncate">{property.totalLand}</span>
+
+              {isResidential ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {/* Plot Area */}
+                  <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-blue-100">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Plot Area
+                    </span>
+                    <div className="flex items-center gap-1.5 font-bold text-sm text-[#0B2545] mt-1">
+                      <Maximize2 className="w-4 h-4 text-[#2563EB] shrink-0" />
+                      <span className="truncate">{property.totalLand}</span>
+                    </div>
+                  </div>
+
+                  {/* Total Price */}
+                  <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-blue-100">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Total Price
+                    </span>
+                    <span className="font-serif-luxury font-bold text-sm sm:text-base text-[#0B2545] block mt-1 truncate">
+                      {property.totalPrice}
+                    </span>
+                  </div>
+
+                  {/* Location */}
+                  <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-blue-100">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Location
+                    </span>
+                    <span className="font-semibold text-xs sm:text-sm text-[#0B2545] block mt-1">
+                      {property.location}
+                    </span>
+                  </div>
+
+                  {property.rateValue && (
+                    <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-blue-100">
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                        Rate
+                      </span>
+                      <span className="font-bold text-xs sm:text-sm text-slate-900 block mt-1 truncate">
+                        {property.ratePerAcre}
+                      </span>
+                    </div>
+                  )}
+
+                  {property.dimensions && (
+                    <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-blue-100">
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                        Dimensions
+                      </span>
+                      <span className="font-semibold text-xs sm:text-sm text-slate-800 block mt-1 truncate">
+                        {property.dimensions}
+                      </span>
+                    </div>
+                  )}
+
+                  {property.facing && (
+                    <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-blue-100">
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                        Facing
+                      </span>
+                      <span className="font-semibold text-xs sm:text-sm text-slate-800 block mt-1 truncate">
+                        {property.facing}
+                      </span>
+                    </div>
+                  )}
+
+                  {property.roadAccess && (
+                    <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-blue-100">
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                        Road
+                      </span>
+                      <span className="font-semibold text-xs sm:text-sm text-slate-800 block mt-1 truncate">
+                        {property.roadAccess}
+                      </span>
+                    </div>
+                  )}
+
+                  {property.suitableFor && (
+                    <div className="p-3.5 rounded-xl bg-[#F0F7FF] border border-blue-100">
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                        Suitable For
+                      </span>
+                      <span className="font-semibold text-xs sm:text-sm text-slate-800 block mt-1 truncate">
+                        {property.suitableFor}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {/* 1. Total Land Area */}
+                  <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Total Land
+                    </span>
+                    <div className="flex items-center gap-1.5 font-bold text-sm text-[#0D3823] mt-1">
+                      {isLakeTouch ? (
+                        <Waves className="w-4 h-4 text-cyan-600 shrink-0" />
+                      ) : isHighwayTouch ? (
+                        <Route className="w-4 h-4 text-amber-600 shrink-0" />
+                      ) : isFlexible ? (
+                        <Layers className="w-4 h-4 text-purple-600 shrink-0" />
+                      ) : (
+                        <Trees className="w-4 h-4 text-emerald-600 shrink-0" />
+                      )}
+                      <span className="truncate">{property.totalLand}</span>
+                    </div>
+                  </div>
+
+                  {/* 2. Total Price */}
+                  <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Total Price
+                    </span>
+                    <span className="font-serif-luxury font-bold text-sm sm:text-base text-[#0D3823] block mt-1 truncate">
+                      {property.totalPrice}
+                    </span>
+                  </div>
+
+                  {/* 3. Rate / Acre */}
+                  <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Price / Acre
+                    </span>
+                    <span className="font-bold text-xs sm:text-sm text-slate-900 block mt-1 truncate">
+                      {property.ratePerAcre}
+                    </span>
+                  </div>
+
+                  {/* 4. Road Access */}
+                  <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Road Access
+                    </span>
+                    <span className="font-semibold text-xs sm:text-sm text-slate-800 block mt-1 truncate">
+                      {property.roadAccess || 'Direct Access'}
+                    </span>
+                  </div>
+
+                  {/* 5. Water Source */}
+                  <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                      Water
+                    </span>
+                    <span className={`font-bold text-xs sm:text-sm block mt-1 truncate ${
+                      property.waterSource === 'Yes' ? 'text-emerald-700' : property.waterSource === 'Nearby' ? 'text-cyan-700' : 'text-slate-600'
+                    }`}>
+                      {property.waterSource === 'Yes'
+                        ? '💧 Available'
+                        : property.waterSource === 'Nearby'
+                          ? '🌊 Nearby'
+                          : property.waterSource || 'On Request'}
+                    </span>
+                  </div>
+
+                  {/* 6. Distance from Nagpur */}
+                  <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
+                    <span className="text-[10px] font-bold uppercase text-slate-500 block truncate">
+                      Distance from Nagpur
+                    </span>
+                    <span className="font-semibold text-xs sm:text-sm text-[#0D3823] block mt-1 truncate">
+                      {property.distanceKm !== undefined
+                        ? `${property.distanceKm} KM from Nagpur`
+                        : 'On Request'}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Clear Title / Due Diligence Callout (Agricultural Land only when reraId exists) */}
+            {!isResidential && (
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-emerald-600 text-white shrink-0">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#0D3823] block text-sm">
+                      Verified Revenue Land Title (7/12 &amp; 8A Clear)
+                    </span>
+                    <span className="text-slate-600 font-mono text-[11px]">
+                      Audited by Aditya Shivpeth • Reference: {property.reraId}
+                    </span>
                   </div>
                 </div>
 
-                {/* 2. Total Price */}
-                <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Total Price
-                  </span>
-                  <span className="font-serif-luxury font-bold text-sm sm:text-base text-[#0D3823] block mt-1 truncate">
-                    {property.totalPrice}
-                  </span>
-                </div>
-
-                {/* 3. Rate / Acre */}
-                <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Price / Acre
-                  </span>
-                  <span className="font-bold text-xs sm:text-sm text-slate-900 block mt-1 truncate">
-                    {property.ratePerAcre}
-                  </span>
-                </div>
-
-                {/* 4. Road Access */}
-                <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Road Access
-                  </span>
-                  <span className="font-semibold text-xs sm:text-sm text-slate-800 block mt-1 truncate">
-                    {property.roadAccess || 'Direct Access'}
-                  </span>
-                </div>
-
-                {/* 5. Water Source */}
-                <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Water
-                  </span>
-                  <span className={`font-bold text-xs sm:text-sm block mt-1 truncate ${
-                    property.waterSource === 'Yes' ? 'text-emerald-700' : property.waterSource === 'Nearby' ? 'text-cyan-700' : 'text-slate-600'
-                  }`}>
-                    {property.waterSource === 'Yes' ? '💧 Available' : property.waterSource === 'Nearby' ? '🌊 Nearby' : 'No'}
-                  </span>
-                </div>
-
-                {/* 6. Distance from Nagpur */}
-                <div className="p-3.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 block truncate">
-                    Distance from Nagpur
-                  </span>
-                  <span className="font-semibold text-xs sm:text-sm text-[#0D3823] block mt-1 truncate">
-                    {property.distanceKm} KM from Nagpur
-                  </span>
-                </div>
+                <span className="inline-flex items-center gap-1 text-emerald-800 bg-white border border-emerald-300 px-3 py-1 rounded-full font-bold text-[11px] self-start sm:self-auto">
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  Clear Legal Title
+                </span>
               </div>
-            </div>
-
-            {/* Clear Title / Due Diligence Callout */}
-            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-emerald-600 text-white shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="font-bold text-[#0D3823] block text-sm">
-                    Verified Revenue Land Title (7/12 &amp; 8A Clear)
-                  </span>
-                  <span className="text-slate-600 font-mono text-[11px]">
-                    Audited by Aditya Shivpeth • Reference: {property.reraId}
-                  </span>
-                </div>
-              </div>
-
-              <span className="inline-flex items-center gap-1 text-emerald-800 bg-white border border-emerald-300 px-3 py-1 rounded-full font-bold text-[11px] self-start sm:self-auto">
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                Clear Legal Title
-              </span>
-            </div>
+            )}
 
             {/* Narrative Description */}
             <div>
@@ -465,18 +589,29 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
               <span>WhatsApp Inquiry</span>
             </a>
 
-            <button
-              id={`detail-book-now-${property.id}`}
-              type="button"
-              onClick={() => {
-                onClose();
-                onBookNow(property);
-              }}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C5A059] to-[#E6C687] text-[#0D3823] font-bold text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
-            >
-              <Calendar className="w-4 h-4" />
-              <span>Schedule Site Visit</span>
-            </button>
+            {isSoldOut ? (
+              <button
+                id={`detail-book-now-${property.id}`}
+                type="button"
+                disabled
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 sm:py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-xs uppercase tracking-wider cursor-not-allowed"
+              >
+                <span>Sold Out</span>
+              </button>
+            ) : (
+              <button
+                id={`detail-book-now-${property.id}`}
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onBookNow(property);
+                }}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#C5A059] to-[#E6C687] text-[#0D3823] font-bold text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
+              >
+                <Calendar className="w-4 h-4" />
+                <span>Schedule Site Visit</span>
+              </button>
+            )}
           </div>
         </footer>
       </div>

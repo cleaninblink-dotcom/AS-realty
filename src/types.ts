@@ -1,10 +1,11 @@
 export interface Property {
   id: number | string;
   propertyNumber: string; // '01', '02', '03', '04', '05', '06', '07'
+  category?: 'residential' | 'agricultural';
   name: string; // 'Property 01', etc.
   title: string; // alias for name
   subtitle?: string;
-  status: 'Available' | 'Under Discussion' | 'Sold';
+  status: 'Available' | 'Urgent Sale' | 'Under Discussion' | 'Sold' | 'Sold Out';
   ratePerAcre: string; // e.g. '₹25 L / Acre', '₹22 L / Acre', etc.
   rateValue?: number;
   totalLand: string; // '70 Acres', '6.60 Acres', etc.
@@ -13,11 +14,14 @@ export interface Property {
   totalPrice: string; // e.g. '₹17.50 Crore'
   totalPriceShort: string; // '₹17.50 Cr'
   location: string; // e.g. 'Juna Pani', '35 km from Zero Mile'
-  distanceKm: number;
+  distanceKm?: number;
   zeroMileDistance?: string; // '35 km', '58 km', etc.
-  roadAccess?: string; // 'Tar road touch', 'Cement road touch', 'Highway touch', etc.
+  roadAccess?: string; // 'Tar road touch', 'Cement road touch', 'Highway touch', '6.5 metres', etc.
   waterSource?: string; // 'Yes' | 'No' | 'Nearby'
-  type: string; // 'Agricultural Land', 'Highway Touch Land 🛣️', etc.
+  facing?: string; // e.g. 'North'
+  dimensions?: string; // e.g. 'Approximately 50 × 72 ft.'
+  suitableFor?: string; // e.g. 'Independent bungalow'
+  type: string; // 'Agricultural Land', 'Residential Plot', etc.
   specialFeature?: string;
   price: string;
   price_value: number; // numeric value in Rupees for sorting
