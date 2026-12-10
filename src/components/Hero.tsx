@@ -27,8 +27,6 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
           <span className="text-xs uppercase tracking-widest text-[#E6C687] font-semibold">
             Nagpur Premier Real Estate Advisory
           </span>
-          <span className="w-1 h-1 rounded-full bg-[#C5A059]" />
-          <span className="text-xs text-slate-200 font-medium">Aditya Shivpeth</span>
         </div>
 
         {/* High-Impact Headline */}
@@ -38,7 +36,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
           </h1>
 
           <p className="mt-5 text-base sm:text-lg md:text-xl text-slate-200 font-light leading-relaxed max-w-2xl">
-            Bespoke advisory and confidential representation for Nagpur’s verified agricultural acreage, scenic lake-touch retreats, highway-frontage assets, and custom land parcels. Curated personally by Aditya Shivpeth.
+            Bespoke advisory and confidential representation for Nagpur’s verified agricultural acreage, sanctioned residential plots, lake-touch retreats, and highway-frontage assets.
           </p>
         </div>
 

@@ -42,7 +42,7 @@ const TESTIMONIALS: Testimonial[] = [
     rating: 5,
     headline: 'Flawless 7/12 due diligence and complete peace of mind',
     quote:
-      'Aditya Shivpeth’s personal due diligence on the 7/12 land records was impeccable. We acquired our private weekend fruit orchard near Songurli without a single legal ambiguity. The transparency, on-ground boundary demarcation, and sub-registrar registration speed set a gold standard in Nagpur real estate.',
+      'Nagpur Acres’ personal due diligence on the 7/12 land records was impeccable. We acquired our private weekend fruit orchard near Songurli without a single legal ambiguity. The transparency, on-ground boundary demarcation, and sub-registrar registration speed set a gold standard in Nagpur real estate.',
     registryYear: 'Registered 2025',
     verifiedTitle: true,
   },
@@ -58,7 +58,7 @@ const TESTIMONIALS: Testimonial[] = [
     rating: 5,
     headline: 'Found a 20-acre contiguous holding near Umri Dam in 48 hours',
     quote:
-      'Finding a large 20-acre contiguous parcel with direct tar road approach and active nearby water rights seemed nearly impossible until we engaged Nagpur Acres. Aditya organized on-ground DGPS survey inspections and facilitated clean single-owner pedigree documents with zero middlemen markup.',
+      'Finding a large 20-acre contiguous parcel with direct tar road approach and active nearby water rights seemed nearly impossible until we engaged Nagpur Acres. Their advisory team organized on-ground DGPS survey inspections and facilitated clean single-owner pedigree documents with zero middlemen markup.',
     registryYear: 'Registered 2026',
     verifiedTitle: true,
   },
@@ -74,7 +74,7 @@ const TESTIMONIALS: Testimonial[] = [
     rating: 5,
     headline: 'Water source and black soil tested before final registry',
     quote:
-      'We wanted fertile agricultural land with a perennial on-site water source for organic plantation. Aditya Shivpeth arranged independent groundwater testing, soil nutrient profiling, and title extract verification. Nagpur Acres handled everything from token to freehold registry with utter professionalism.',
+      'We wanted fertile agricultural land with a perennial on-site water source for organic plantation. The Nagpur Acres team arranged independent groundwater testing, soil nutrient profiling, and title extract verification. They handled everything from token to freehold registry with utter professionalism.',
     registryYear: 'Registered 2025',
     verifiedTitle: true,
   },
@@ -90,7 +90,7 @@ const TESTIMONIALS: Testimonial[] = [
     rating: 5,
     headline: 'High-value highway commercial asset acquisition made seamless',
     quote:
-      'Commercial highway-touch properties along arterial routes like Padhurna Road require rigorous title pedigree auditing. Aditya’s confidential representation gave our corporate board 100% confidence. Truly the premier land advisory desk in the Vidarbha region.',
+      'Commercial highway-touch properties along arterial routes like Padhurna Road require rigorous title pedigree auditing. Nagpur Acres’ confidential representation gave our corporate board 100% confidence. Truly the premier land advisory desk in the Vidarbha region.',
     registryYear: 'Registered 2026',
     verifiedTitle: true,
   },
@@ -106,7 +106,7 @@ const TESTIMONIALS: Testimonial[] = [
     rating: 5,
     headline: 'Transparent per-acre rates without bloated broker inflated pricing',
     quote:
-      'As a chartered accountant, I scrutinize valuation metrics rigorously. Nagpur Acres publishes genuine per-acre rates and verifiable distances from Zero Mile. Aditya saved us months of unvetted broker trips and secured prime acreage at genuine direct-from-owner valuations.',
+      'As a chartered accountant, I scrutinize valuation metrics rigorously. Nagpur Acres publishes genuine per-acre rates and verifiable distances from Zero Mile. Their team saved us months of unvetted broker trips and secured prime acreage at genuine direct-from-owner valuations.',
     registryYear: 'Registered 2025',
     verifiedTitle: true,
   },
@@ -175,7 +175,7 @@ export const TestimonialSlider: React.FC = () => {
             Trusted by Nagpur’s Discerning Land Buyers
           </h2>
           <p className="mt-3 text-sm sm:text-base text-slate-600 font-light max-w-2xl mx-auto leading-relaxed">
-            Real experiences from surgeons, business leaders, corporate investors, and families who acquired verified land parcels with 100% legal clarity under Aditya Shivpeth.
+            Real experiences from surgeons, business leaders, corporate investors, and families who acquired verified land parcels with 100% legal clarity through Nagpur Acres.
           </p>
 
           {/* Category Filter Tabs */}
@@ -378,14 +378,14 @@ export const TestimonialSlider: React.FC = () => {
             </div>
             <div>
               <a
-                href={`https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent('Hello Aditya Shivpeth, I would like to speak regarding land acquisition and client references in Nagpur.')}`}
+                href={`https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent('Hello Nagpur Acres, I would like to speak regarding land acquisition and client references in Nagpur.')}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-bold text-xs text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
               >
-                <span>WhatsApp Founder</span>
+                <span>WhatsApp Advisory</span>
               </a>
-              <p className="text-[11px] text-slate-500">Direct Line with Aditya</p>
+              <p className="text-[11px] text-slate-500">Direct Nagpur Acres Line</p>
             </div>
           </div>
         </div>

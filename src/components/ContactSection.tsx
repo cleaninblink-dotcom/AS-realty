@@ -16,7 +16,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
     e.preventDefault();
     if (!name.trim()) return;
 
-    const formattedMessage = `Hello Nagpur Acres,\nI would like to inquire regarding luxury real estate advisory with ${COMPANY_DETAILS.founder}.\n👤 Name: ${name.trim()}\n📱 Phone: ${phone.trim() || 'Not specified'}\n🏢 Interest: ${interest}\n💬 Message: ${message.trim() || 'Please arrange a call back.'}`;
+    const formattedMessage = `Hello Nagpur Acres,\nI would like to inquire regarding real estate advisory with ${COMPANY_DETAILS.name}.\n👤 Name: ${name.trim()}\n📱 Phone: ${phone.trim() || 'Not specified'}\n🏢 Interest: ${interest}\n💬 Message: ${message.trim() || 'Please arrange a call back.'}`;
     const url = `https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(formattedMessage)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -35,7 +35,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
                 Connect with Nagpur Acres
               </h2>
               <p className="text-slate-600 text-sm mt-2 leading-relaxed max-w-lg">
-                Whether you are exploring private acquisitions in Civil Lines, seeking high-floor penthouses in Ramdaspeth, or arranging a confidential meeting with <strong className="text-[#0D3823] font-semibold">{COMPANY_DETAILS.founder}</strong>, our executive desk is at your service.
+                Whether you are exploring verified agricultural land, sanctioned residential plots, or arranging a confidential meeting with <strong className="text-[#0D3823] font-semibold">{COMPANY_DETAILS.name}</strong>, our executive desk is at your service.
               </p>
             </div>
 
@@ -138,7 +138,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
                   Direct Advisory Request
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Pre-fills and connects to {COMPANY_DETAILS.founder} on WhatsApp
+                  Pre-fills and connects directly to {COMPANY_DETAILS.name} on WhatsApp
                 </p>
               </div>
               <span className="p-2 rounded-lg bg-[#0D3823] text-[#E6C687]">

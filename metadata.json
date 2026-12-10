@@ -1,6 +1,6 @@
 {
   "name": "Remix AS Realty",
-  "description": "High-end luxury real estate portal for AS Realty, owned by Amit Shivpeth, exclusively featuring premier Nagpur luxury residences, penthouses, sanctioned plots, farm estates, and direct database site visit bookings powered by Supabase.",
+  "description": "Nagpur Acres real estate portal featuring verified agricultural land, residential plots, highway-touch parcels, and site visit scheduling in Nagpur.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

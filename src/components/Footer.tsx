@@ -38,7 +38,7 @@ export const Footer: React.FC<FooterProps> = ({ onScrollToSection, onOpenBooking
                 NAGPUR ACRES
               </span>
               <span className="text-[11px] text-slate-300">
-                Under the Leadership of {COMPANY_DETAILS.founder}
+                {COMPANY_DETAILS.tagline}
               </span>
             </div>
           </div>
@@ -130,18 +130,18 @@ export const Footer: React.FC<FooterProps> = ({ onScrollToSection, onOpenBooking
           </ul>
         </div>
 
-        {/* Company & Founder */}
+        {/* Company & Values */}
         <div className="space-y-2.5">
           <h4 className="text-xs font-semibold uppercase tracking-widest text-[#E6C687]">
-            Leadership & Values
+            Advisory &amp; Values
           </h4>
           <ul className="space-y-2">
             <li>
               <button
-                onClick={() => onScrollToSection('founder-section')}
+                onClick={() => onScrollToSection('about-us-section')}
                 className="hover:text-white transition-colors text-left cursor-pointer"
               >
-                About {COMPANY_DETAILS.founder}
+                About {COMPANY_DETAILS.name}
               </button>
             </li>
             <li>
@@ -237,10 +237,10 @@ export const Footer: React.FC<FooterProps> = ({ onScrollToSection, onOpenBooking
       <div className="border-t border-white/10 py-6 bg-[#072618]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            <strong>Disclaimer:</strong> Nagpur Acres (Owned by {COMPANY_DETAILS.founder}) is an authorized luxury real estate advisory and facilitation firm. All advisory disclosures, architectural perspectives, and developer agreements are verified against official MahaRERA documentation.
+            <strong>Disclaimer:</strong> Nagpur Acres is an authorized luxury real estate advisory and facilitation firm. All advisory disclosures, architectural perspectives, and developer agreements are verified against official MahaRERA documentation.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px] text-slate-400">
-            <span>© {new Date().getFullYear()} Nagpur Acres. All Rights Reserved. Owned by {COMPANY_DETAILS.founder}.</span>
+            <span>© {new Date().getFullYear()} Nagpur Acres. All Rights Reserved.</span>
             <span>Crafted for Discerning Connoisseurs of Architecture.</span>
           </div>
         </div>

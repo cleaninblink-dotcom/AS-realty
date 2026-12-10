@@ -2,9 +2,7 @@ import { Property } from '../types';
 
 export const COMPANY_DETAILS = {
   name: 'Nagpur Acres',
-  tagline: 'Nagpur’s Premier Land & Farmhouse Advisory',
-  founder: 'Aditya Shivpeth',
-  title: 'Founder & Managing Director',
+  tagline: 'Nagpur’s Premier Land & Residential Plot Advisory',
   logoUrl: '/logo.png',
   phoneDisplay: '+91 87677 82263',
   whatsappNumber: '918767782263',
@@ -77,7 +75,7 @@ export const PROPERTIES: Property[] = [
       'Boundary Demarcated & Clear Pedigree',
       'Strategic Mega Farm or Land Banking Asset',
       'Electricity Line Proximity',
-      'End-to-End Registration Support by Aditya Shivpeth',
+      'End-to-End Registration Support by Nagpur Acres',
     ],
     description:
       'Juna Pani presents a landmark 70-acre contiguous land parcel located just 35 km from Zero Mile Nagpur. Featuring direct tar road touch frontage and an attractive rate of ₹25 Lakh / Acre (₹17.50 Crore total outlay), this mega asset offers rare scale for large agro-projects, institutional estates, or generational land banking.',
@@ -923,7 +921,7 @@ export const PROPERTIES: Property[] = [
       'Negotiable Price Structure',
       'Prime Mauja Kelzar Location',
       'Verified Clear Land Title',
-      'Direct Site Visit with Aditya Shivpeth',
+      'Direct Site Visit with Nagpur Acres',
     ],
     description:
       'Prime 4-acre agricultural land holding situated at Mauja Kelzar. Offered at ₹60 Lakh per acre with a total price of ₹2.40 Crore (negotiable), well-suited for farming, farmhouse development, or strategic land holding.',
@@ -1645,7 +1643,7 @@ export function getPropertyWhatsAppUrl(property: Property): string {
     property.zeroMileDistance ? `🎯 *Zero Mile Distance:* ${property.zeroMileDistance}` : null,
     property.specialFeature ? `✨ *Highlight:* ${property.specialFeature}` : null,
     `━━━━━━━━━━━━━━━━━━━━━━━━━`,
-    `Hello ${COMPANY_DETAILS.founder}, I am interested in visiting this property and reviewing the papers. Please share details and available site visit slots.`,
+    `Hello ${COMPANY_DETAILS.name}, I am interested in visiting this property and reviewing the papers. Please share details and available site visit slots.`,
   ]
     .filter(Boolean)
     .join('\n');

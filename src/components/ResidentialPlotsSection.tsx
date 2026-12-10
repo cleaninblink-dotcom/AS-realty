@@ -121,7 +121,7 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
   ).length;
 
   const residentialWhatsappUrl = `https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(
-    `Hello ${COMPANY_DETAILS.founder}, I am interested in Residential Plots for Sale in Nagpur. Please share currently available sanctioned plots, sizes, and rates.`
+    `Hello ${COMPANY_DETAILS.name}, I am interested in Residential Plots for Sale in Nagpur. Please share currently available sanctioned plots, sizes, and rates.`
   )}`;
 
   return (
@@ -334,7 +334,7 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
               </h3>
               <p className="text-sm text-slate-600 max-w-md mx-auto mb-6">
                 Try adjusting your location, budget, or sq. ft. area filters, or reach out to{' '}
-                {COMPANY_DETAILS.founder} on WhatsApp for tailored plot options.
+                {COMPANY_DETAILS.name} on WhatsApp for tailored plot options.
               </p>
               <button
                 type="button"
@@ -361,7 +361,7 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
                 <p className="text-sm text-slate-600 leading-relaxed">
                   Our verified residential plot listings across Nagpur are currently being updated
                   in this dedicated section. Connect directly with{' '}
-                  <strong className="text-[#0B2545]">{COMPANY_DETAILS.founder}</strong> to receive
+                  <strong className="text-[#0B2545]">{COMPANY_DETAILS.name}</strong> to receive
                   private layout maps, current per sq. ft. rates, and site visit slots for available
                   sanctioned residential plots.
                 </p>

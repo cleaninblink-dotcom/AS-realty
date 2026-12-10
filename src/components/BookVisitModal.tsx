@@ -38,7 +38,7 @@ const PROPERTY_OPTIONS = [
     (p) =>
       `PROPERTY ${p.propertyNumber} — ${p.name} (${p.totalLand} • ${p.totalPrice} • ${p.location})`
   ),
-  `All ${PROPERTIES.length} Land Holdings Portfolio Review with ${COMPANY_DETAILS.founder}`,
+  `All ${PROPERTIES.length} Land Holdings Portfolio Review with ${COMPANY_DETAILS.name}`,
   `Custom Land Demarcation & Acquisition Mandate (${COMPANY_DETAILS.phoneDisplay})`,
 ];
 
@@ -146,7 +146,7 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
       notes.trim() ? `📝 *Client Brief:* ${notes.trim()}` : null,
       `━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `📍 Direct booking via Nagpur Acres website`,
-      `Direct Contact: ${COMPANY_DETAILS.founder} (${COMPANY_DETAILS.phoneDisplay})`,
+      `Direct Contact: ${COMPANY_DETAILS.name} (${COMPANY_DETAILS.phoneDisplay})`,
     ].filter(Boolean);
 
     return lines.join('\n');
@@ -214,14 +214,14 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
                 WhatsApp Direct Booking ({COMPANY_DETAILS.phoneDisplay})
               </span>
               <span className="text-xs text-slate-500 font-medium">
-                {COMPANY_DETAILS.founder} Advisory
+                {COMPANY_DETAILS.name} Advisory
               </span>
             </div>
             <h3 className="text-2xl sm:text-3xl font-serif-luxury font-bold text-[#0D3823] tracking-tight">
               {isSubmitted ? 'Visit Request Dispatched' : 'Book VIP Site Visit / Meeting'}
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 mt-1">
-              Direct connection with <strong className="text-[#0D3823]">{COMPANY_DETAILS.founder}</strong> on WhatsApp.
+              Direct connection with <strong className="text-[#0D3823]">{COMPANY_DETAILS.name}</strong> on WhatsApp.
             </p>
           </div>
 
@@ -434,7 +434,7 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
                     Visit Details Prepared!
                   </h4>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-md mx-auto">
-                    Thank you, <strong className="text-[#0D3823]">{lastSubmission.fullName}</strong>. Your consultation brief has been forwarded directly to <strong className="text-[#0D3823]">{COMPANY_DETAILS.founder}</strong> on WhatsApp.
+                    Thank you, <strong className="text-[#0D3823]">{lastSubmission.fullName}</strong>. Your consultation brief has been forwarded directly to <strong className="text-[#0D3823]">{COMPANY_DETAILS.name}</strong> on WhatsApp.
                   </p>
                 </div>
 
@@ -445,7 +445,7 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
                       Recipient
                     </span>
                     <span className="font-bold text-[#0D3823]">
-                      {COMPANY_DETAILS.founder} ({COMPANY_DETAILS.phoneDisplay})
+                      {COMPANY_DETAILS.name} ({COMPANY_DETAILS.phoneDisplay})
                     </span>
                   </div>
 

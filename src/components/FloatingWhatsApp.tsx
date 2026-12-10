@@ -52,7 +52,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({ onOpenBookin
           </div>
 
           <p className="text-xs text-slate-600 my-3 leading-relaxed">
-            Welcome to <strong className="text-[#0D3823]">Nagpur Acres</strong>. Connect directly with our team under the leadership of <strong className="text-[#0D3823]">{COMPANY_DETAILS.founder}</strong>.
+            Welcome to <strong className="text-[#0D3823]">Nagpur Acres</strong>. Connect directly with our team for verified agricultural land and residential plot advisory.
           </p>
 
           <div className="space-y-2">

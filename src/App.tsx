@@ -246,7 +246,7 @@ export default function App() {
         {/* Architectural Advisory Hero Section */}
         <Hero onOpenBooking={() => handleOpenBooking(null)} />
 
-        {/* About Nagpur Acres & Aditya Shivpeth (Founder Profile & Due Diligence) */}
+        {/* About Nagpur Acres & Due Diligence */}
         <AboutSection onOpenBooking={() => handleOpenBooking(null)} />
 
         {/* Bespoke Client Services & VIP Privileges */}

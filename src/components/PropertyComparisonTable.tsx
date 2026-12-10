@@ -227,12 +227,12 @@ export const PropertyComparisonTable: React.FC<PropertyComparisonTableProps> = (
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
-                Need tailored land demarcation or a custom site visit schedule? Direct line with <strong>{COMPANY_DETAILS.founder}</strong>: <strong>{COMPANY_DETAILS.phoneDisplay}</strong>
+                Need tailored land demarcation or a custom site visit schedule? Direct line with <strong>{COMPANY_DETAILS.name}</strong>: <strong>{COMPANY_DETAILS.phoneDisplay}</strong>
               </span>
             </div>
 
             <a
-              href={`https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(`Hello Aditya Shivpeth, I would like to review the complete ${properties.length} properties portfolio and title records.`)}`}
+              href={`https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(`Hello Nagpur Acres, I would like to review the complete ${properties.length} properties portfolio and title records.`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 font-bold text-emerald-700 hover:text-emerald-800 transition-colors"

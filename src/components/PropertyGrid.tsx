@@ -396,7 +396,7 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
             </h3>
             <p className="text-sm text-slate-600 max-w-md mx-auto mb-6">
               Try adjusting your location, budget, or acreage filters, or contact{' '}
-              {COMPANY_DETAILS.founder} directly on WhatsApp for custom requirements.
+              {COMPANY_DETAILS.name} directly on WhatsApp for custom requirements.
             </p>
             <button
               type="button"
@@ -413,13 +413,13 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
           <div className="space-y-2 text-center md:text-left">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#C5A059]/20 text-[#E6C687] border border-[#C5A059]/30">
               <Sparkles className="w-3.5 h-3.5" />
-              Direct Founder WhatsApp Channel
+              Direct Nagpur Acres WhatsApp Channel
             </div>
             <h3 className="text-2xl sm:text-3xl font-serif-luxury font-bold text-white">
               Interested in a private site walkthrough for any of these parcels?
             </h3>
             <p className="text-sm text-slate-200 max-w-xl">
-              Connect directly with {COMPANY_DETAILS.founder} at {COMPANY_DETAILS.phoneDisplay} to
+              Connect directly with {COMPANY_DETAILS.name} at {COMPANY_DETAILS.phoneDisplay} to
               schedule on-ground inspections, inspect revenue 7/12 land records, and discuss price
               negotiations.
             </p>
@@ -427,7 +427,7 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
 
           <a
             href={`https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(
-              'Hello Aditya Shivpeth, I would like to schedule a site visit to inspect land properties near Nagpur.'
+              'Hello Nagpur Acres, I would like to schedule a site visit to inspect land properties near Nagpur.'
             )}`}
             target="_blank"
             rel="noopener noreferrer"

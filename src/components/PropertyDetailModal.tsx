@@ -484,7 +484,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
                       Verified Revenue Land Title (7/12 &amp; 8A Clear)
                     </span>
                     <span className="text-slate-600 font-mono text-[11px]">
-                      Audited by Aditya Shivpeth • Reference: {property.reraId}
+                      Audited by {COMPANY_DETAILS.name} • Reference: {property.reraId}
                     </span>
                   </div>
                 </div>
@@ -529,10 +529,10 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
             <div className="p-4 sm:p-5 rounded-2xl bg-[#0D3823] border border-[#C5A059]/40 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
                 <h5 className="font-serif-luxury font-bold text-base text-[#E6C687]">
-                  Connect with {COMPANY_DETAILS.founder}
+                  Connect with {COMPANY_DETAILS.name}
                 </h5>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  Founder &amp; Managing Director, {COMPANY_DETAILS.name} • Direct WhatsApp: {COMPANY_DETAILS.phoneDisplay}
+                  {COMPANY_DETAILS.name} Advisory Desk • Direct WhatsApp: {COMPANY_DETAILS.phoneDisplay}
                 </p>
               </div>
 

@@ -276,7 +276,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
                 ? 'bg-[#1D4ED8] hover:bg-[#1E40AF]'
                 : 'bg-emerald-600 hover:bg-emerald-500'
             }`}
-            title="Chat with Aditya Shivpeth on WhatsApp"
+            title="Chat with Nagpur Acres on WhatsApp"
           >
             <MessageSquare className="w-4 h-4 shrink-0" />
             <span>{isSoldOut ? 'Ask Similar' : 'WhatsApp'}</span>
