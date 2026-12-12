@@ -13,6 +13,7 @@ import {
   Maximize2,
   IndianRupee,
   Flame,
+  Trash2,
 } from 'lucide-react';
 import { Property } from '../types';
 import { getPropertyWhatsAppUrl, COMPANY_DETAILS } from '../data/properties';
@@ -26,6 +27,7 @@ interface PropertyCardProps {
   onViewDetails: (property: Property) => void;
   onUploadImage?: (propertyId: string | number, dataUrl: string, fileName?: string) => Promise<void> | void;
   onRemoveImage?: (propertyId: string | number) => Promise<void> | void;
+  onDeletePostedProperty?: (propertyId: string) => Promise<void> | void;
 }
 
 export const PropertyCard: React.FC<PropertyCardProps> = ({
@@ -36,7 +38,9 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   onViewDetails,
   onUploadImage,
   onRemoveImage,
+  onDeletePostedProperty,
 }) => {
+  const isPostedProperty = String(property.id).startsWith('post_');
   const isResidential = themeVariant === 'residential';
   const isLakeTouch = property.specialFeature?.includes('Lake');
   const isHighwayTouch = property.specialFeature?.includes('Highway');
@@ -86,6 +90,20 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
           }
           onRemoveImage={onRemoveImage ? () => onRemoveImage(property.id) : undefined}
         />
+        {isPostedProperty && onDeletePostedProperty && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              void onDeletePostedProperty(String(property.id));
+            }}
+            className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600/95 hover:bg-red-700 text-white text-[11px] font-bold shadow-md transition-colors cursor-pointer"
+            title="Remove this posted listing"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Remove</span>
+          </button>
+        )}
       </div>
 
       {/* Card Body */}

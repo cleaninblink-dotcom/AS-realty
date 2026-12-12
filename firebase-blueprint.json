@@ -1,5 +1,70 @@
 {
   "entities": {
+    "PostedProperty": {
+      "title": "PostedProperty",
+      "description": "Public property listing submitted by visitors via Post Your Property (excludes seller contact number for privacy)",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique posted property identifier",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Whether the listing is a residential plot or agricultural land",
+          "enum": ["residential", "agricultural"]
+        },
+        "propertyType": {
+          "type": "string",
+          "description": "Display label for property category",
+          "enum": ["Residential Plot", "Agricultural Land"]
+        },
+        "location": {
+          "type": "string",
+          "description": "Property location in or around Nagpur",
+          "minLength": 2,
+          "maxLength": 256
+        },
+        "price": {
+          "type": "string",
+          "description": "Formatted asking price entered by seller",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "priceValue": {
+          "type": "number",
+          "description": "Parsed numeric price in INR for filtering and sorting"
+        },
+        "area": {
+          "type": "string",
+          "description": "Optional area / size text (sq. ft. or acres)",
+          "maxLength": 128
+        },
+        "acresValue": {
+          "type": "number",
+          "description": "Optional parsed acres value for agricultural land filters"
+        },
+        "sqft": {
+          "type": "number",
+          "description": "Optional parsed sq. ft. value for plot filters"
+        },
+        "imageData": {
+          "type": "string",
+          "description": "Compressed base64 JPEG/PNG/WebP data URL of the uploaded property photo",
+          "minLength": 22,
+          "maxLength": 450000,
+          "pattern": "^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp when property was posted",
+          "maxLength": 64
+        }
+      },
+      "required": ["id", "category", "propertyType", "location", "price", "priceValue", "imageData", "createdAt"]
+    },
     "UserProfile": {
       "title": "UserProfile",
       "description": "Public and private profile data for registered users",
@@ -158,45 +223,13 @@
         }
       },
       "required": ["id", "userId", "propertyName", "savedAt"]
-    },
-    "PropertyImage": {
-      "title": "PropertyImage",
-      "description": "User-uploaded photo for a property listing displayed across the catalog",
-      "type": "object",
-      "properties": {
-        "propertyId": {
-          "type": "string",
-          "description": "Identifier of the property listing",
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "imageData": {
-          "type": "string",
-          "description": "Compressed base64 data URI of the uploaded property image",
-          "minLength": 22,
-          "maxLength": 450000,
-          "pattern": "^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$"
-        },
-        "fileName": {
-          "type": "string",
-          "description": "Original filename of the uploaded image",
-          "maxLength": 256
-        },
-        "uploadedBy": {
-          "type": "string",
-          "description": "UID or label of the uploader",
-          "maxLength": 128
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "ISO timestamp when the image was uploaded or replaced",
-          "maxLength": 64
-        }
-      },
-      "required": ["propertyId", "imageData", "updatedAt"]
     }
   },
   "firestore": {
+    "/postedProperties/{propertyId}": {
+      "schema": "PostedProperty",
+      "description": "Publicly posted plot and agricultural land listings (no seller contact PII stored)"
+    },
     "/users/{userId}": {
       "schema": "UserProfile",
       "description": "Stores user profile data, accessible only by the owner or administrator"
@@ -208,10 +241,6 @@
     "/bookVisits/{visitId}": {
       "schema": "BookVisit",
       "description": "Site visit appointment bookings submitted by verified users"
-    },
-    "/propertyImages/{propertyId}": {
-      "schema": "PropertyImage",
-      "description": "Uploaded property photos publicly displayed on Nagpur Acres listings"
     },
     "/test/{docId}": {
       "schema": {

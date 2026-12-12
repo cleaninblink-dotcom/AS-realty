@@ -1,13 +1,37 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import appletFirebaseConfig from '../../firebase-applet-config.json';
 
-// Initialize Firebase App
+const env = import.meta.env;
+
+// Support VITE_FIREBASE_* environment variables with fallback to provisioned firebase-applet-config.json
+export const firebaseConfig = {
+  apiKey: env.VITE_FIREBASE_API_KEY || appletFirebaseConfig.apiKey,
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || appletFirebaseConfig.authDomain,
+  projectId: env.VITE_FIREBASE_PROJECT_ID || appletFirebaseConfig.projectId,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || appletFirebaseConfig.storageBucket,
+  messagingSenderId:
+    env.VITE_FIREBASE_MESSAGING_SENDER_ID || appletFirebaseConfig.messagingSenderId,
+  appId: env.VITE_FIREBASE_APP_ID || appletFirebaseConfig.appId,
+  firestoreDatabaseId:
+    env.VITE_FIREBASE_DATABASE_ID || appletFirebaseConfig.firestoreDatabaseId,
+};
+
+export const isFirebaseConfigured = Boolean(
+  firebaseConfig.apiKey &&
+    firebaseConfig.projectId &&
+    firebaseConfig.projectId !== 'remixed-project-id'
+);
+
+// Initialize Firebase App (Modular SDK)
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// CRITICAL: Must use firebaseConfig.firestoreDatabaseId as per skill instructions
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// CRITICAL: Pass explicit firestoreDatabaseId when configured
+export const db =
+  firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
+    ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+    : getFirestore(app);
 
 // Initialize Firebase Auth
 export const auth = getAuth(app);
@@ -47,7 +71,11 @@ export interface FirestoreErrorInfo {
 }
 
 // Standardized Firestore Error Handler
-export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -56,10 +84,11 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
       emailVerified: auth.currentUser?.emailVerified || null,
       isAnonymous: auth.currentUser?.isAnonymous || null,
       tenantId: auth.currentUser?.tenantId || null,
-      providerInfo: auth.currentUser?.providerData?.map(provider => ({
-        providerId: provider.providerId,
-        email: provider.email,
-      })) || [],
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
     },
     operationType,
     path,
@@ -68,18 +97,22 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   throw new Error(JSON.stringify(errInfo));
 }
 
-// Critical Connection test to Firestore
-export async function testConnection(): Promise<boolean> {
+// Connection verification test to Firestore
+export async function testConnection(): Promise<{ ok: boolean; message: string }> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
+    return {
+      ok: true,
+      message: `Connected to Firestore (${firebaseConfig.projectId} / ${firebaseConfig.firestoreDatabaseId || '(default)'})`,
+    };
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    const msg = error instanceof Error ? error.message : String(error);
+    if (msg.includes('the client is offline')) {
       console.error('Please check your Firebase configuration: client is offline.');
     }
-    return false;
+    return { ok: false, message: msg };
   }
 }
 
-// Run connection test on module evaluation
+// Run startup connection check
 testConnection().catch(() => {});

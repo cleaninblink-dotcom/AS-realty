@@ -13,6 +13,7 @@ import {
   Route,
   Layers,
   Trees,
+  ArrowUpDown,
 } from 'lucide-react';
 
 interface PropertyGridProps {
@@ -22,6 +23,7 @@ interface PropertyGridProps {
   onViewDetails: (property: Property) => void;
   onUploadImage?: (propertyId: string | number, dataUrl: string, fileName?: string) => Promise<void> | void;
   onRemoveImage?: (propertyId: string | number) => Promise<void> | void;
+  onDeletePostedProperty?: (propertyId: string) => Promise<void> | void;
 }
 
 function normalizeAgriLocation(loc: string): string {
@@ -35,16 +37,26 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
   onViewDetails,
   onUploadImage,
   onRemoveImage,
+  onDeletePostedProperty,
 }) => {
   const [activeTab, setActiveTab] = useState<'all' | 'highway' | 'water' | 'tar' | 'near'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('all');
   const [budgetFilter, setBudgetFilter] = useState('all');
   const [areaFilter, setAreaFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'price-asc' | 'price-desc'>('featured');
 
   const locationOptions = useMemo(() => {
     const unique = Array.from(
       new Set<string>(properties.map((p) => normalizeAgriLocation(p.location)).filter(Boolean))
+    );
+    return unique.sort((a, b) => a.localeCompare(b));
+  }, [properties]);
+
+  const typeOptions = useMemo(() => {
+    const unique = Array.from(
+      new Set<string>(properties.map((p) => p.propertyType || p.type).filter(Boolean))
     );
     return unique.sort((a, b) => a.localeCompare(b));
   }, [properties]);
@@ -54,7 +66,9 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
     Boolean(searchQuery.trim()) ||
     locationFilter !== 'all' ||
     budgetFilter !== 'all' ||
-    areaFilter !== 'all';
+    areaFilter !== 'all' ||
+    typeFilter !== 'all' ||
+    sortBy !== 'featured';
 
   const handleResetFilters = () => {
     setActiveTab('all');
@@ -62,6 +76,8 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
     setLocationFilter('all');
     setBudgetFilter('all');
     setAreaFilter('all');
+    setTypeFilter('all');
+    setSortBy('featured');
   };
 
   const filteredProperties = useMemo(() => {
@@ -108,6 +124,12 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
         if (areaFilter === 'above-15' && acres <= 15) return false;
       }
 
+      // Property Type filter
+      if (typeFilter !== 'all') {
+        const pType = (prop.propertyType || prop.type || '').toLowerCase();
+        if (pType !== typeFilter.toLowerCase()) return false;
+      }
+
       // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -138,8 +160,17 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
       }
 
       return true;
+    }).sort((a, b) => {
+      if (sortBy === 'price-asc') return (a.price_value || 0) - (b.price_value || 0);
+      if (sortBy === 'price-desc') return (b.price_value || 0) - (a.price_value || 0);
+      if (sortBy === 'newest') {
+        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return bTime - aTime;
+      }
+      return 0;
     });
-  }, [properties, activeTab, searchQuery, locationFilter, budgetFilter, areaFilter]);
+  }, [properties, activeTab, searchQuery, locationFilter, budgetFilter, areaFilter, typeFilter, sortBy]);
 
   return (
     <section
@@ -366,16 +397,51 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
               </button>
             </div>
 
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0D3823] text-xs font-bold transition-colors cursor-pointer"
-              >
-                <RefreshCcw className="w-3.5 h-3.5" />
-                <span>Clear Filters</span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {typeOptions.length > 1 && (
+                <select
+                  aria-label="Filter by property type"
+                  value={typeFilter}
+                  onChange={(e) => setTypeFilter(e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-[#F8F9FA] border border-slate-200 text-xs font-semibold text-[#0D3823] focus:outline-none focus:border-[#C5A059] cursor-pointer"
+                >
+                  <option value="all">All Types</option>
+                  {typeOptions.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F8F9FA] border border-slate-200">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
+                <select
+                  aria-label="Sort agricultural properties"
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(e.target.value as 'featured' | 'newest' | 'price-asc' | 'price-desc')
+                  }
+                  className="bg-transparent text-xs font-semibold text-[#0D3823] focus:outline-none cursor-pointer"
+                >
+                  <option value="featured">Sort: Featured</option>
+                  <option value="newest">Sort: Newest</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                </select>
+              </div>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0D3823] text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <RefreshCcw className="w-3.5 h-3.5" />
+                  <span>Clear Filters</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -391,6 +457,7 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
                 onViewDetails={onViewDetails}
                 onUploadImage={onUploadImage}
                 onRemoveImage={onRemoveImage}
+                onDeletePostedProperty={onDeletePostedProperty}
               />
             ))}
           </div>

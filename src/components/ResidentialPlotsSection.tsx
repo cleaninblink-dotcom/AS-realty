@@ -13,6 +13,7 @@ import {
   Search,
   RefreshCcw,
   SlidersHorizontal,
+  ArrowUpDown,
 } from 'lucide-react';
 import { Property } from '../types';
 import { PropertyCard } from './PropertyCard';
@@ -26,6 +27,7 @@ interface ResidentialPlotsSectionProps {
   onViewDetails: (property: Property) => void;
   onUploadImage?: (propertyId: string | number, dataUrl: string, fileName?: string) => Promise<void> | void;
   onRemoveImage?: (propertyId: string | number) => Promise<void> | void;
+  onDeletePostedProperty?: (propertyId: string) => Promise<void> | void;
   onScrollToAgricultural: () => void;
 }
 
@@ -37,11 +39,14 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
   onViewDetails,
   onUploadImage,
   onRemoveImage,
+  onDeletePostedProperty,
   onScrollToAgricultural,
 }) => {
   const [locationFilter, setLocationFilter] = useState('all');
   const [budgetFilter, setBudgetFilter] = useState('all');
   const [areaFilter, setAreaFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'price-asc' | 'price-desc'>('featured');
   const [searchQuery, setSearchQuery] = useState('');
 
   const locationOptions = useMemo(() => {
@@ -51,16 +56,27 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
     return unique.sort((a, b) => a.localeCompare(b));
   }, [properties]);
 
+  const typeOptions = useMemo(() => {
+    const unique = Array.from(
+      new Set<string>(properties.map((p) => p.propertyType || p.type).filter(Boolean))
+    );
+    return unique.sort((a, b) => a.localeCompare(b));
+  }, [properties]);
+
   const hasActiveFilters =
     locationFilter !== 'all' ||
     budgetFilter !== 'all' ||
     areaFilter !== 'all' ||
+    typeFilter !== 'all' ||
+    sortBy !== 'featured' ||
     Boolean(searchQuery.trim());
 
   const handleResetFilters = () => {
     setLocationFilter('all');
     setBudgetFilter('all');
     setAreaFilter('all');
+    setTypeFilter('all');
+    setSortBy('featured');
     setSearchQuery('');
   };
 
@@ -91,6 +107,12 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
         if (areaFilter === 'above-3000' && sqft <= 3000) return false;
       }
 
+      // Property type filter
+      if (typeFilter !== 'all') {
+        const pType = (prop.propertyType || prop.type || '').toLowerCase();
+        if (pType !== typeFilter.toLowerCase()) return false;
+      }
+
       // Keyword search
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -102,6 +124,7 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
         const matchesFeature = (prop.specialFeature || '').toLowerCase().includes(q);
         const matchesRoad = (prop.roadAccess || '').toLowerCase().includes(q);
         const matchesFacing = (prop.facing || '').toLowerCase().includes(q);
+        const matchesType = (prop.propertyType || prop.type || '').toLowerCase().includes(q);
 
         if (
           !matchesName &&
@@ -110,15 +133,25 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
           !matchesArea &&
           !matchesFeature &&
           !matchesRoad &&
-          !matchesFacing
+          !matchesFacing &&
+          !matchesType
         ) {
           return false;
         }
       }
 
       return true;
+    }).sort((a, b) => {
+      if (sortBy === 'price-asc') return (a.price_value || 0) - (b.price_value || 0);
+      if (sortBy === 'price-desc') return (b.price_value || 0) - (a.price_value || 0);
+      if (sortBy === 'newest') {
+        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return bTime - aTime;
+      }
+      return 0;
     });
-  }, [properties, locationFilter, budgetFilter, areaFilter, searchQuery]);
+  }, [properties, locationFilter, budgetFilter, areaFilter, typeFilter, sortBy, searchQuery]);
 
   const availableCount = properties.filter(
     (p) => p.status !== 'Sold Out' && p.status !== 'Sold'
@@ -295,12 +328,50 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
               </div>
             </div>
 
-            {hasActiveFilters && (
-              <div className="mt-3 pt-3 border-t border-blue-100 flex items-center justify-between gap-2">
-                <span className="text-xs text-slate-600">
-                  Filtered to <strong className="text-[#0B2545]">{filteredProperties.length}</strong>{' '}
-                  matching {filteredProperties.length === 1 ? 'plot' : 'plots'}
-                </span>
+            <div className="mt-3 pt-3 border-t border-blue-100 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {typeOptions.length > 1 && (
+                  <select
+                    aria-label="Filter residential properties by type"
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl bg-[#F0F7FF] border border-blue-200 text-xs font-semibold text-[#0B2545] focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                  >
+                    <option value="all">All Property Types</option>
+                    {typeOptions.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F0F7FF] border border-blue-200">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                  <select
+                    aria-label="Sort residential properties"
+                    value={sortBy}
+                    onChange={(e) =>
+                      setSortBy(e.target.value as 'featured' | 'newest' | 'price-asc' | 'price-desc')
+                    }
+                    className="bg-transparent text-xs font-semibold text-[#0B2545] focus:outline-none cursor-pointer"
+                  >
+                    <option value="featured">Sort: Featured</option>
+                    <option value="newest">Sort: Newest</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                  </select>
+                </div>
+
+                {hasActiveFilters && (
+                  <span className="text-xs text-slate-600">
+                    Showing <strong className="text-[#0B2545]">{filteredProperties.length}</strong>{' '}
+                    matching {filteredProperties.length === 1 ? 'listing' : 'listings'}
+                  </span>
+                )}
+              </div>
+
+              {hasActiveFilters && (
                 <button
                   id="reset-residential-filter-btn"
                   type="button"
@@ -310,8 +381,8 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
                   <RefreshCcw className="w-3.5 h-3.5" />
                   <span>Clear Filters</span>
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
 
@@ -329,6 +400,7 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
                   onViewDetails={onViewDetails}
                   onUploadImage={onUploadImage}
                   onRemoveImage={onRemoveImage}
+                  onDeletePostedProperty={onDeletePostedProperty}
                 />
               ))}
             </div>

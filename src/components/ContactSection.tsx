@@ -1,6 +1,18 @@
 import React, { useState } from 'react';
-import { Phone, Mail, MapPin, MessageSquare, Clock, Send, ShieldCheck, CheckCircle2, Instagram } from 'lucide-react';
+import {
+  Phone,
+  Mail,
+  MapPin,
+  MessageSquare,
+  ShieldCheck,
+  CheckCircle2,
+  Instagram,
+  AlertCircle,
+  Loader2,
+  ExternalLink,
+} from 'lucide-react';
 import { COMPANY_DETAILS } from '../data/properties';
+import { submitCustomerLead } from '../lib/firestore-service';
 
 interface ContactSectionProps {
   onOpenBooking: () => void;
@@ -9,16 +21,42 @@ interface ContactSectionProps {
 export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking }) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [interest, setInterest] = useState('Civil Lines Grand Sky Penthouses');
+  const [email, setEmail] = useState('');
+  const [interest, setInterest] = useState('Agricultural Farmland, Fields & Country Estates (Pench, Katol, Umred)');
   const [message, setMessage] = useState('');
+  const [websiteTrap, setWebsiteTrap] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedWhatsappUrl, setSubmittedWhatsappUrl] = useState<string | null>(null);
 
-  const handleDirectWhatsAppSubmit = (e: React.FormEvent) => {
+  const handleDirectEnquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    setSubmitError(null);
+    setIsSubmitting(true);
 
-    const formattedMessage = `Hello Nagpur Acres,\nI would like to inquire regarding real estate advisory with ${COMPANY_DETAILS.name}.\n👤 Name: ${name.trim()}\n📱 Phone: ${phone.trim() || 'Not specified'}\n🏢 Interest: ${interest}\n💬 Message: ${message.trim() || 'Please arrange a call back.'}`;
-    const url = `https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(formattedMessage)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    try {
+      await submitCustomerLead({
+        customerName: name,
+        mobileNumber: phone,
+        email,
+        propertyName: interest,
+        message: message.trim() || 'Requested a callback via Contact Form.',
+        source: 'Contact Form',
+        honeypot: websiteTrap,
+      });
+
+      const formattedMessage = `Hello Nagpur Acres,\nI would like to inquire regarding real estate advisory with ${COMPANY_DETAILS.name}.\n👤 Name: ${name.trim()}\n📱 Phone: ${phone.trim()}\n🏢 Interest: ${interest}\n💬 Message: ${message.trim() || 'Please arrange a call back.'}`;
+      const url = `https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(formattedMessage)}`;
+      setSubmittedWhatsappUrl(url);
+      setName('');
+      setPhone('');
+      setEmail('');
+      setMessage('');
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to submit enquiry. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -146,89 +184,162 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
               </span>
             </div>
 
-            <form onSubmit={handleDirectWhatsAppSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
-                  Your Name <span className="text-amber-600">*</span>
-                </label>
+            {submittedWhatsappUrl ? (
+              <div className="p-6 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-4">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                <div className="space-y-1">
+                  <h4 className="text-lg font-serif-luxury font-bold text-[#0D3823]">
+                    Enquiry Saved Successfully!
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-700">
+                    Your details have been received by the {COMPANY_DETAILS.name} advisory desk. You
+                    can also continue directly on WhatsApp below.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <a
+                    href={submittedWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Continue on WhatsApp ({COMPANY_DETAILS.phoneDisplay})</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setSubmittedWhatsappUrl(null)}
+                    className="text-xs font-bold text-[#0D3823] underline cursor-pointer"
+                  >
+                    Send Another Enquiry
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleDirectEnquirySubmit} className="space-y-4">
                 <input
                   type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Vikramaditya Oberoi"
-                  className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059]"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={websiteTrap}
+                  onChange={(e) => setWebsiteTrap(e.target.value)}
+                  className="hidden"
+                  aria-hidden="true"
                 />
-              </div>
 
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
-                  Contact Phone / WhatsApp
-                </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059]"
-                />
-              </div>
+                {submitError && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
 
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
-                  Interest Category
-                </label>
-                <select
-                  value={interest}
-                  onChange={(e) => setInterest(e.target.value)}
-                  className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059] cursor-pointer"
-                >
-                  <option value="Civil Lines Grand Sky Penthouses">Civil Lines Grand Sky Penthouses</option>
-                  <option value="Ramdaspeth Luxury High-Rise Residences">Ramdaspeth Luxury High-Rise Residences</option>
-                  <option value="Dharampeth Garden Duplexes">Dharampeth Garden Duplexes</option>
-                  <option value="Gated Sanctioned Plots (MIHAN, Hingna, Besa, Samruddhi)">Gated Sanctioned Plots (MIHAN, Hingna, Besa, Samruddhi)</option>
-                  <option value="Agricultural Farmland, Fields & Country Estates (Pench, Katol, Umred)">Agricultural Farmland, Fields &amp; Country Estates (Pench, Katol, Umred)</option>
-                  <option value="Byramji Town & Sadar Private Manors">Byramji Town & Sadar Private Manors</option>
-                  <option value="Seminary Hills Forest Ridge Villas">Seminary Hills Forest Ridge Villas</option>
-                  <option value="Wardha Road & MIHAN High-Rise Mansions">Wardha Road & MIHAN High-Rise Mansions</option>
-                  <option value="Confidential Nagpur HNI Asset Acquisition">Confidential Nagpur HNI Asset Acquisition</option>
-                </select>
-              </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
+                    Your Name <span className="text-amber-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Vikramaditya Oberoi"
+                    className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059]"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
-                  Specific Requirements or Preferred Timing
-                </label>
-                <textarea
-                  rows={3}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="e.g., Looking for a ready-to-move 4+ BHK sky residence in Civil Lines or Ramdaspeth, budget ₹4-8 Cr."
-                  className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059]"
-                />
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
+                      Mobile / WhatsApp <span className="text-amber-600">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
+                      Email <span className="text-slate-400 font-normal">(Optional)</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="client@example.com"
+                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059]"
+                    />
+                  </div>
+                </div>
 
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={!name.trim()}
-                  className="w-full flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <MessageSquare className="w-4 h-4" />
-                  <span>Send WhatsApp Inquiry ({COMPANY_DETAILS.phoneDisplay})</span>
-                </button>
-              </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
+                    Interest Category
+                  </label>
+                  <select
+                    value={interest}
+                    onChange={(e) => setInterest(e.target.value)}
+                    className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059] cursor-pointer"
+                  >
+                    <option value="Agricultural Farmland, Fields & Country Estates (Pench, Katol, Umred)">Agricultural Farmland, Fields &amp; Country Estates (Pench, Katol, Umred)</option>
+                    <option value="Gated Sanctioned Plots (MIHAN, Hingna, Besa, Samruddhi)">Gated Sanctioned Plots (MIHAN, Hingna, Besa, Samruddhi)</option>
+                    <option value="Arya Nagar & Zhingabai Takli Residential Plots">Arya Nagar &amp; Zhingabai Takli Residential Plots</option>
+                    <option value="Byramji Town & Sadar Private Manors">Byramji Town &amp; Sadar Private Manors</option>
+                    <option value="Civil Lines Grand Sky Penthouses">Civil Lines Grand Sky Penthouses</option>
+                    <option value="Ramdaspeth Luxury High-Rise Residences">Ramdaspeth Luxury High-Rise Residences</option>
+                    <option value="Dharampeth Garden Duplexes">Dharampeth Garden Duplexes</option>
+                    <option value="Seminary Hills Forest Ridge Villas">Seminary Hills Forest Ridge Villas</option>
+                    <option value="Confidential Nagpur HNI Asset Acquisition">Confidential Nagpur HNI Asset Acquisition</option>
+                  </select>
+                </div>
 
-              <div className="text-center pt-2">
-                <button
-                  type="button"
-                  onClick={onOpenBooking}
-                  className="text-xs text-slate-600 hover:text-[#0D3823] underline font-medium cursor-pointer transition-colors"
-                >
-                  Or click here to book a formal Site Visit appointment with Date & Time
-                </button>
-              </div>
-            </form>
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-[#0D3823] font-bold mb-1.5">
+                    Specific Requirements or Preferred Timing
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="e.g., Looking for a residential plot or agricultural land near Nagpur."
+                    className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059]"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || !name.trim() || !phone.trim()}
+                    className="w-full flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <MessageSquare className="w-4 h-4" />
+                    )}
+                    <span>
+                      {isSubmitting
+                        ? 'Submitting Enquiry...'
+                        : `Submit Enquiry (${COMPANY_DETAILS.phoneDisplay})`}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="text-center pt-2">
+                  <button
+                    type="button"
+                    onClick={onOpenBooking}
+                    className="text-xs text-slate-600 hover:text-[#0D3823] underline font-medium cursor-pointer transition-colors"
+                  >
+                    Or click here to book a formal Site Visit appointment with Date &amp; Time
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </div>

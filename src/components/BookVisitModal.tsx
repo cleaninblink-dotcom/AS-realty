@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
   Calendar,
@@ -11,14 +11,18 @@ import {
   MessageSquare,
   ExternalLink,
   RotateCcw,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import { Property } from '../types';
 import { COMPANY_DETAILS, PROPERTIES } from '../data/properties';
+import { submitCustomerLead } from '../lib/firestore-service';
 
 export interface BookVisitModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedProperty?: Property | null;
+  properties?: Property[];
 }
 
 export interface BookingSubmissionSummary {
@@ -33,42 +37,61 @@ export interface BookingSubmissionSummary {
   submittedAt: string;
 }
 
-const PROPERTY_OPTIONS = [
-  ...PROPERTIES.filter((p) => p.status !== 'Sold Out' && p.status !== 'Sold').map(
-    (p) =>
-      `PROPERTY ${p.propertyNumber} — ${p.name} (${p.totalLand} • ${p.totalPrice} • ${p.location})`
-  ),
-  `All ${PROPERTIES.length} Land Holdings Portfolio Review with ${COMPANY_DETAILS.name}`,
-  `Custom Land Demarcation & Acquisition Mandate (${COMPANY_DETAILS.phoneDisplay})`,
-];
-
 export const BookVisitModal: React.FC<BookVisitModalProps> = ({
   isOpen,
   onClose,
   selectedProperty,
+  properties,
 }) => {
+  const sourceProperties = properties && properties.length > 0 ? properties : PROPERTIES;
+
+  const propertyOptions = useMemo(
+    () => [
+      ...sourceProperties
+        .filter((p) => p.status !== 'Sold Out' && p.status !== 'Sold' && p.status !== 'Hidden')
+        .map(
+          (p) =>
+            `PROPERTY ${p.propertyNumber} — ${p.name} (${p.totalLand} • ${p.totalPrice} • ${p.location})`
+        ),
+      `All ${sourceProperties.length} Properties Portfolio Review with ${COMPANY_DETAILS.name}`,
+      `Custom Land Demarcation & Acquisition Mandate (${COMPANY_DETAILS.phoneDisplay})`,
+    ],
+    [sourceProperties]
+  );
+
   // Form fields
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [advisoryDomain, setAdvisoryDomain] = useState(PROPERTY_OPTIONS[0]);
+  const [advisoryDomain, setAdvisoryDomain] = useState(propertyOptions[0] || '');
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTime, setSelectedTime] = useState('11:00 AM');
   const [customTime, setCustomTime] = useState('');
   const [useCustomTime, setUseCustomTime] = useState(false);
   const [notes, setNotes] = useState('');
+  const [websiteTrap, setWebsiteTrap] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Sync selectedProperty when opening
   useEffect(() => {
     if (selectedProperty) {
-      const match = PROPERTY_OPTIONS.find((opt) =>
-        opt.startsWith(`PROPERTY ${selectedProperty.propertyNumber} `)
+      const match = propertyOptions.find(
+        (opt) =>
+          opt.startsWith(`PROPERTY ${selectedProperty.propertyNumber} `) ||
+          opt.includes(selectedProperty.name)
       );
       if (match) {
         setAdvisoryDomain(match);
+      } else {
+        setAdvisoryDomain(
+          `${selectedProperty.name} (${selectedProperty.totalLand} • ${selectedProperty.totalPrice} • ${selectedProperty.location})`
+        );
       }
+    } else if (!advisoryDomain && propertyOptions[0]) {
+      setAdvisoryDomain(propertyOptions[0]);
     }
-  }, [selectedProperty, isOpen]);
+  }, [selectedProperty, isOpen, propertyOptions]);
 
   // UI state
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -152,34 +175,49 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
     return lines.join('\n');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !phone.trim()) return;
+    setSubmitError(null);
+    setIsSubmitting(true);
 
-    const messageText = constructWhatsAppMessage();
-    const whatsappUrl = `https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(messageText)}`;
+    try {
+      await submitCustomerLead({
+        customerName: fullName,
+        mobileNumber: phone,
+        email,
+        propertyId: selectedProperty?.id,
+        propertyName: advisoryDomain,
+        message: `Site Visit Requested for ${formatDisplayDate(selectedDate)} at ${finalTime}.${notes.trim() ? ` Notes: ${notes.trim()}` : ''}`,
+        source: 'Site Visit Booking',
+        honeypot: websiteTrap,
+      });
 
-    // Store submission summary
-    setLastSubmission({
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-      advisoryDomain,
-      visitDate: selectedDate,
-      visitTime: finalTime,
-      notes: notes.trim(),
-      whatsappUrl,
-      submittedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-    });
+      const messageText = constructWhatsAppMessage();
+      const whatsappUrl = `https://wa.me/${COMPANY_DETAILS.whatsappNumber}?text=${encodeURIComponent(messageText)}`;
 
-    setIsSubmitted(true);
+      setLastSubmission({
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        advisoryDomain,
+        visitDate: selectedDate,
+        visitTime: finalTime,
+        notes: notes.trim(),
+        whatsappUrl,
+        submittedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+      });
 
-    // Open WhatsApp directly
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      setIsSubmitted(true);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to save site visit request.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetForm = () => {
     setIsSubmitted(false);
+    setSubmitError(null);
     setNotes('');
   };
 
@@ -240,6 +278,21 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
           {/* 1. CONSULTATION FORM */}
           {!isSubmitted ? (
             <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+              <input
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={websiteTrap}
+                onChange={(e) => setWebsiteTrap(e.target.value)}
+                className="hidden"
+                aria-hidden="true"
+              />
+              {submitError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{submitError}</span>
+                </div>
+              )}
               {/* Client Full Name */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#0D3823] mb-1.5">
@@ -319,7 +372,7 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
                     required
                     className="w-full pl-10 pr-10 py-2.5 sm:py-3 bg-[#F8F9FA] border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-[#C5A059] focus:ring-1 focus:ring-[#C5A059] transition-colors appearance-none cursor-pointer"
                   >
-                    {PROPERTY_OPTIONS.map((domain) => (
+                    {propertyOptions.map((domain) => (
                       <option key={domain} value={domain} className="bg-white text-slate-800">
                         {domain}
                       </option>
@@ -409,11 +462,19 @@ export const BookVisitModal: React.FC<BookVisitModalProps> = ({
                 <button
                   id="submit-book-visit-btn"
                   type="submit"
-                  disabled={!fullName.trim() || !phone.trim()}
+                  disabled={isSubmitting || !fullName.trim() || !phone.trim()}
                   className="w-full flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-900/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform active:scale-[0.99] cursor-pointer"
                 >
-                  <MessageSquare className="w-4 h-4" />
-                  <span>Send Site Visit Request via WhatsApp ({COMPANY_DETAILS.phoneDisplay})</span>
+                  {isSubmitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <MessageSquare className="w-4 h-4" />
+                  )}
+                  <span>
+                    {isSubmitting
+                      ? 'Saving Visit Request...'
+                      : `Confirm Site Visit Request (${COMPANY_DETAILS.phoneDisplay})`}
+                  </span>
                 </button>
               </div>
             </form>

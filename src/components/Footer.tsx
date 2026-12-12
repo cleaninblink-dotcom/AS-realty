@@ -5,9 +5,20 @@ import { ShieldCheck, MessageSquare, ArrowUp, Instagram, Linkedin, Youtube } fro
 interface FooterProps {
   onScrollToSection: (sectionId: string) => void;
   onOpenBooking: () => void;
+  onNavigate?: (path: string) => void;
+  isAdmin?: boolean;
+  onAdminSignIn?: () => void;
+  onAdminSignOut?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onScrollToSection, onOpenBooking }) => {
+export const Footer: React.FC<FooterProps> = ({
+  onScrollToSection,
+  onOpenBooking,
+  onNavigate,
+  isAdmin = false,
+  onAdminSignIn,
+  onAdminSignOut,
+}) => {
   const [logoError, setLogoError] = React.useState(false);
 
   const scrollToTop = () => {
@@ -241,7 +252,37 @@ export const Footer: React.FC<FooterProps> = ({ onScrollToSection, onOpenBooking
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px] text-slate-400">
             <span>© {new Date().getFullYear()} Nagpur Acres. All Rights Reserved.</span>
-            <span>Crafted for Discerning Connoisseurs of Architecture.</span>
+            <div className="flex items-center gap-4">
+              <span>Crafted for Discerning Connoisseurs of Architecture.</span>
+              {onNavigate && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/admin')}
+                  className="text-slate-400 hover:text-[#E6C687] underline underline-offset-2 transition-colors cursor-pointer"
+                >
+                  Admin Portal
+                </button>
+              )}
+              {isAdmin && onAdminSignOut ? (
+                <button
+                  type="button"
+                  onClick={onAdminSignOut}
+                  className="text-[#E6C687] hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+                >
+                  Owner Sign Out
+                </button>
+              ) : (
+                onAdminSignIn && (
+                  <button
+                    type="button"
+                    onClick={onAdminSignIn}
+                    className="text-slate-400 hover:text-[#E6C687] underline underline-offset-2 transition-colors cursor-pointer"
+                  >
+                    Owner Login
+                  </button>
+                )
+              )}
+            </div>
           </div>
         </div>
       </div>

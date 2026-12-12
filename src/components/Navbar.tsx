@@ -10,6 +10,7 @@ import {
   Trees,
   ArrowDown,
   ArrowUp,
+  PlusCircle,
 } from 'lucide-react';
 import { COMPANY_DETAILS } from '../data/properties';
 
@@ -39,9 +40,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   const navLinks = [
-    { name: 'Upload Property Images', id: 'upload-photos-section' },
     { name: 'Agricultural Land for Sale', id: 'agricultural-land-section' },
     { name: 'Residential Plots for Sale', id: 'residential-plots-section' },
+    { name: 'Post Your Property', id: 'post-property-section' },
     { name: 'Property Comparison', id: 'comparison-section' },
     { name: 'About Nagpur Acres', id: 'about-us-section' },
     { name: 'Private Services', id: 'services-section' },
@@ -137,6 +138,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Residential Plots
+          </button>
+          <button
+            id="nav-post-property-button"
+            type="button"
+            onClick={() => handleNavClick('post-property-section')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border transition-all duration-500 cursor-pointer ${
+              isBlueTheme
+                ? 'bg-[#071A33] text-[#93C5FD] border-[#60A5FA]/50 hover:bg-[#1E3A8A] hover:text-white'
+                : 'bg-[#072618] text-[#E6C687] border-[#C5A059]/50 hover:bg-[#C5A059] hover:text-[#0D3823]'
+            }`}
+          >
+            <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Post Property</span>
           </button>
           <button
             type="button"
@@ -236,16 +250,19 @@ export const Navbar: React.FC<NavbarProps> = ({
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold tracking-wide text-slate-300 flex items-center gap-1.5 truncate">
-            <span
-              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                isBlueTheme ? 'bg-[#60A5FA]' : 'bg-[#C5A059]'
-              }`}
-            />
-            <span className="truncate">
-              {isBlueTheme ? 'Residential Plots' : 'Agricultural Land'}
-            </span>
-          </span>
+          <button
+            id="mobile-post-property-btn"
+            type="button"
+            onClick={() => handleNavClick('post-property-section')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-bold text-[11px] uppercase tracking-wider transition-all active:scale-95 cursor-pointer shrink-0 ${
+              isBlueTheme
+                ? 'bg-[#071A33] text-[#93C5FD] border-[#60A5FA]/50 hover:bg-[#1E3A8A] hover:text-white'
+                : 'bg-[#072618] text-[#E6C687] border-[#C5A059]/50 hover:bg-[#C5A059] hover:text-[#0D3823]'
+            }`}
+          >
+            <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Post Property</span>
+          </button>
 
           {!isBlueTheme ? (
             <button

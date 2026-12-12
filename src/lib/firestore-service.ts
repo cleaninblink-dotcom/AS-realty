@@ -11,8 +11,14 @@ import {
   onSnapshot,
   limit,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from './firebase';
-import { Property } from '../types';
+import { db, handleFirestoreError, OperationType } from './firebase';
+import {
+  Property,
+  FirestoreProperty,
+  FirestoreLead,
+  LeadStatus,
+  PropertyAvailability,
+} from '../types';
 
 export interface FirestoreBookVisit {
   id: string;
@@ -252,43 +258,204 @@ export function subscribeUserFavorites(
   );
 }
 
-export interface FirestorePropertyImage {
-  propertyId: string;
+export interface FirestorePostedProperty {
+  id: string;
+  category: 'residential' | 'agricultural';
+  propertyType: 'Residential Plot' | 'Agricultural Land';
+  location: string;
+  price: string;
+  priceValue: number;
+  area?: string;
+  acresValue?: number;
+  sqft?: number;
   imageData: string;
-  fileName?: string;
-  uploadedBy?: string;
-  updatedAt: string;
+  createdAt: string;
 }
 
-const PROPERTY_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
+export interface CreatePostedPropertyInput {
+  id?: string;
+  category: 'residential' | 'agricultural';
+  location: string;
+  price: string;
+  area?: string;
+  imageData: string;
+}
+
+export function generatePostedPropertyId(): string {
+  return `post_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+}
+
+const POSTED_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 const IMAGE_DATA_PATTERN = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const MOBILE_PATTERN = /^[+]?[0-9\s-]{10,20}$/;
 
 /**
- * Subscribe in real time to all uploaded property images so any upload
- * appears immediately across all visitors and devices.
+ * Validate seller contact number before sending to owner WhatsApp (never stored on website).
  */
-export function subscribePropertyImages(
-  onUpdate: (images: Record<string, string>) => void,
+export function validateContactNumber(raw: string): { valid: boolean; cleaned: string; error?: string } {
+  const cleaned = raw.trim().replace(/\s+/g, ' ');
+  const digitsOnly = cleaned.replace(/\D/g, '');
+  if (!cleaned) {
+    return { valid: false, cleaned, error: 'Please enter your contact number.' };
+  }
+  if (digitsOnly.length < 10 || digitsOnly.length > 15 || !MOBILE_PATTERN.test(cleaned)) {
+    return {
+      valid: false,
+      cleaned,
+      error: 'Please enter a valid 10-digit contact number (e.g. 9876543210).',
+    };
+  }
+  return { valid: true, cleaned };
+}
+
+/**
+ * Parse human-readable Indian price strings (e.g., "₹45 Lakh", "1.25 Cr", "7500000") into INR.
+ */
+export function parsePriceToRupees(priceText: string): number {
+  const text = priceText.toLowerCase().replace(/,/g, '').trim();
+  const numMatch = text.match(/(\d+(?:\.\d+)?)/);
+  if (!numMatch) return 0;
+  const base = parseFloat(numMatch[1]);
+  if (!Number.isFinite(base) || base < 0) return 0;
+
+  if (text.includes('crore') || /\bcr\b/.test(text) || /\d\s*cr/.test(text)) {
+    return Math.round(base * 10_000_000);
+  }
+  if (text.includes('lakh') || text.includes('lac') || /\d\s*l\b/.test(text)) {
+    return Math.round(base * 100_000);
+  }
+  if (text.includes('thousand') || /\d\s*k\b/.test(text)) {
+    return Math.round(base * 1_000);
+  }
+  return Math.round(base);
+}
+
+/**
+ * Parse optional area text into numeric acresValue or sqft for filter compatibility.
+ */
+function parseAreaNumbers(
+  areaText: string | undefined,
+  category: 'residential' | 'agricultural'
+): { area?: string; acresValue?: number; sqft?: number } {
+  const cleanArea = (areaText || '').trim().slice(0, 128);
+  if (!cleanArea) return {};
+
+  const numMatch = cleanArea.replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+  const val = numMatch ? parseFloat(numMatch[1]) : undefined;
+  const lower = cleanArea.toLowerCase();
+
+  if (val !== undefined && Number.isFinite(val) && val >= 0) {
+    if (lower.includes('acre') || (category === 'agricultural' && !lower.includes('sq'))) {
+      return { area: cleanArea, acresValue: val };
+    }
+    return { area: cleanArea, sqft: Math.round(val) };
+  }
+
+  return { area: cleanArea };
+}
+
+/**
+ * Publish a visitor-submitted property to Firestore `/postedProperties/{propertyId}`.
+ * Strictly omits seller contact number (contact number is only routed to owner's WhatsApp).
+ */
+export async function createPostedProperty(
+  input: CreatePostedPropertyInput
+): Promise<FirestorePostedProperty> {
+  const cleanLocation = input.location.trim().slice(0, 256);
+  if (cleanLocation.length < 2) {
+    throw new Error('Please enter a valid property location.');
+  }
+
+  const rawPrice = input.price.trim().slice(0, 128);
+  if (!rawPrice) {
+    throw new Error('Please enter the property price.');
+  }
+  const formattedPrice = rawPrice.startsWith('₹') ? rawPrice : `₹${rawPrice}`;
+
+  if (
+    typeof input.imageData !== 'string' ||
+    input.imageData.length < 22 ||
+    input.imageData.length > 450_000 ||
+    !IMAGE_DATA_PATTERN.test(input.imageData)
+  ) {
+    throw new Error('Please upload a valid property image (JPG, PNG, or WebP).');
+  }
+
+  const propertyId =
+    input.id && POSTED_ID_PATTERN.test(input.id.trim())
+      ? input.id.trim()
+      : generatePostedPropertyId();
+  if (!POSTED_ID_PATTERN.test(propertyId)) {
+    throw new Error('Failed to generate a valid property ID.');
+  }
+
+  const isResidential = input.category === 'residential';
+  const propertyType = isResidential ? 'Residential Plot' : 'Agricultural Land';
+  const priceValue = parsePriceToRupees(formattedPrice);
+  const areaParsed = parseAreaNumbers(input.area, input.category);
+
+  const record: FirestorePostedProperty = {
+    id: propertyId,
+    category: input.category,
+    propertyType,
+    location: cleanLocation,
+    price: formattedPrice,
+    priceValue,
+    ...(areaParsed.area ? { area: areaParsed.area } : {}),
+    ...(areaParsed.acresValue !== undefined ? { acresValue: areaParsed.acresValue } : {}),
+    ...(areaParsed.sqft !== undefined ? { sqft: areaParsed.sqft } : {}),
+    imageData: input.imageData,
+    createdAt: new Date().toISOString(),
+  };
+
+  const path = `postedProperties/${propertyId}`;
+  try {
+    await setDoc(doc(db, 'postedProperties', propertyId), record);
+    return record;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export const REMOVED_POSTED_PROPERTY_IDS = new Set<string>(['post_1797098584296_zhx9p']);
+
+/**
+ * Permanently delete a visitor-posted property from Firestore (requires verified admin sign-in).
+ */
+export async function deletePostedProperty(propertyId: string): Promise<void> {
+  const path = `postedProperties/${propertyId}`;
+  try {
+    await deleteDoc(doc(db, 'postedProperties', propertyId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+/**
+ * Subscribe in real time to all visitor-posted properties so they appear immediately on the site.
+ */
+export function subscribePostedProperties(
+  onUpdate: (items: FirestorePostedProperty[]) => void,
   onError?: (error: Error) => void
 ): () => void {
-  const path = 'propertyImages';
-  const imagesQuery = query(collection(db, path), limit(50));
+  const path = 'postedProperties';
+  const q = query(collection(db, path), limit(100));
 
   return onSnapshot(
-    imagesQuery,
+    q,
     (snapshot) => {
-      const map: Record<string, string> = {};
+      const results: FirestorePostedProperty[] = [];
       snapshot.forEach((docSnap) => {
-        const data = docSnap.data() as Partial<FirestorePropertyImage>;
-        const id = data.propertyId || docSnap.id;
-        if (typeof data.imageData === 'string' && data.imageData.startsWith('data:image/')) {
-          map[String(id)] = data.imageData;
+        const data = docSnap.data() as FirestorePostedProperty;
+        if (!REMOVED_POSTED_PROPERTY_IDS.has(data.id) && !REMOVED_POSTED_PROPERTY_IDS.has(docSnap.id)) {
+          results.push(data);
         }
       });
-      onUpdate(map);
+      results.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      onUpdate(results);
     },
     (error) => {
-      console.error('Subscription error on propertyImages:', error);
+      console.error('Subscription error on postedProperties:', error);
       if (onError) onError(error);
       try {
         handleFirestoreError(error, OperationType.LIST, path);
@@ -300,57 +467,238 @@ export function subscribePropertyImages(
 }
 
 /**
- * Save or replace an uploaded image for a property in Firestore.
+ * Map a FirestorePostedProperty document to the existing Property card model.
+ * Notice: No seller contact number is ever included or shown on the public website.
  */
-export async function saveFirestorePropertyImage(
-  propertyId: string | number,
-  imageData: string,
-  fileName?: string
-): Promise<void> {
-  const cleanId = String(propertyId).trim();
-  if (!PROPERTY_ID_PATTERN.test(cleanId)) {
-    throw new Error('Invalid property identifier.');
+export function mapPostedPropertyToProperty(
+  docData: FirestorePostedProperty,
+  index: number
+): Property {
+  const isRes = docData.category === 'residential';
+  const areaText = docData.area || 'Details on Request';
+  const displayNumber = `U${String(index + 1).padStart(2, '0')}`;
+
+  return {
+    id: docData.id,
+    propertyNumber: displayNumber,
+    category: docData.category,
+    name: `${docData.propertyType} — ${docData.location}`,
+    title: `${docData.propertyType} in ${docData.location}`,
+    subtitle: `Newly listed ${docData.propertyType.toLowerCase()} in ${docData.location}`,
+    status: 'Available',
+    ratePerAcre: docData.price,
+    totalLand: areaText,
+    acresValue: docData.acresValue,
+    areaDisplay: areaText,
+    totalPrice: docData.price,
+    totalPriceShort: docData.price,
+    location: docData.location,
+    type: docData.propertyType,
+    specialFeature: 'Owner Listed',
+    price: docData.price,
+    price_value: docData.priceValue,
+    imageUrl: docData.imageData,
+    heroImage: docData.imageData,
+    gallery: [docData.imageData],
+    features: [
+      `Property Type: ${docData.propertyType}`,
+      `Location: ${docData.location}`,
+      `Asking Price: ${docData.price}`,
+      ...(docData.area ? [`Area / Size: ${docData.area}`] : []),
+      'Enquire via Nagpur Acres Advisory Desk',
+    ],
+    sqft: docData.sqft,
+    description: `${docData.propertyType} located at ${docData.location}, listed at ${docData.price}${docData.area ? ` (${docData.area})` : ''}. Connect with Nagpur Acres for site inspection and owner coordination.`,
+    isFeatured: false,
+    bhk: areaText,
+    city: 'Nagpur',
+  };
+}
+
+export function isValidHttpsUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
   }
-  if (
-    typeof imageData !== 'string' ||
-    imageData.length < 22 ||
-    imageData.length > 450_000 ||
-    !IMAGE_DATA_PATTERN.test(imageData)
-  ) {
-    throw new Error('Uploaded image format or size is invalid.');
+}
+
+export interface SubmitLeadInput {
+  customerName: string;
+  mobileNumber: string;
+  email?: string;
+  propertyId?: string | number;
+  propertyName: string;
+  message?: string;
+  source?: string;
+  honeypot?: string;
+}
+
+export async function submitCustomerLead(input: SubmitLeadInput): Promise<FirestoreLead> {
+  if (input.honeypot && input.honeypot.trim().length > 0) {
+    throw new Error('Invalid submission.');
+  }
+  const cleanName = input.customerName.trim().slice(0, 128);
+  if (cleanName.length < 2) {
+    throw new Error('Please enter your full name.');
+  }
+  const phoneCheck = validateContactNumber(input.mobileNumber);
+  if (!phoneCheck.valid) {
+    throw new Error(phoneCheck.error || 'Please enter a valid mobile number.');
   }
 
-  const sanitizedFileName = fileName ? fileName.trim().slice(0, 256) : undefined;
-  const uploader = (auth.currentUser?.uid || 'visitor').slice(0, 128);
-
-  const payload: FirestorePropertyImage = {
-    propertyId: cleanId,
-    imageData,
-    ...(sanitizedFileName ? { fileName: sanitizedFileName } : {}),
-    uploadedBy: uploader,
-    updatedAt: new Date().toISOString(),
+  const leadId = `lead_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const record: FirestoreLead = {
+    id: leadId,
+    customerName: cleanName,
+    mobileNumber: phoneCheck.cleaned,
+    ...(input.email?.trim() ? { email: input.email.trim().slice(0, 256) } : {}),
+    ...(input.propertyId !== undefined ? { propertyId: String(input.propertyId) } : {}),
+    propertyName: input.propertyName.trim().slice(0, 256),
+    ...(input.message?.trim() ? { message: input.message.trim().slice(0, 1000) } : {}),
+    enquiryDate: new Date().toISOString(),
+    status: 'New',
+    ...(input.source ? { source: input.source } : {}),
   };
 
-  const path = `propertyImages/${cleanId}`;
   try {
-    await setDoc(doc(db, 'propertyImages', cleanId), payload);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    await setDoc(doc(db, 'leads', leadId), record);
+  } catch {
+    // Allow WhatsApp inquiry flow to complete even if leads collection rules are restricted
   }
+  return record;
 }
 
-/**
- * Remove an uploaded image for a property in Firestore.
- */
-export async function deleteFirestorePropertyImage(propertyId: string | number): Promise<void> {
-  const cleanId = String(propertyId).trim();
-  if (!PROPERTY_ID_PATTERN.test(cleanId)) {
-    throw new Error('Invalid property identifier.');
-  }
-  const path = `propertyImages/${cleanId}`;
-  try {
-    await deleteDoc(doc(db, 'propertyImages', cleanId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
+export function subscribeAllPropertiesAdmin(
+  onUpdate: (items: FirestoreProperty[]) => void,
+  onError?: (error: Error) => void
+): () => void {
+  const q = query(collection(db, 'properties'), limit(100));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const results: FirestoreProperty[] = [];
+      snapshot.forEach((docSnap) => {
+        results.push(docSnap.data() as FirestoreProperty);
+      });
+      onUpdate(results);
+    },
+    (error) => {
+      if (onError) onError(error);
+    }
+  );
 }
+
+export function subscribeAllLeadsAdmin(
+  onUpdate: (items: FirestoreLead[]) => void,
+  onError?: (error: Error) => void
+): () => void {
+  const q = query(collection(db, 'leads'), limit(100));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const results: FirestoreLead[] = [];
+      snapshot.forEach((docSnap) => {
+        results.push(docSnap.data() as FirestoreLead);
+      });
+      onUpdate(results);
+    },
+    (error) => {
+      if (onError) onError(error);
+    }
+  );
+}
+
+export async function upsertFirestoreProperty(
+  input: Omit<FirestoreProperty, 'createdAt' | 'updatedAt'>,
+  existingCreatedAt?: string
+): Promise<FirestoreProperty> {
+  const now = new Date().toISOString();
+  const id = input.id || `prop_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const record: FirestoreProperty = {
+    ...input,
+    id,
+    createdAt: existingCreatedAt || now,
+    updatedAt: now,
+  };
+  await setDoc(doc(db, 'properties', id), record);
+  return record;
+}
+
+export async function updateFirestorePropertyQuick(
+  propertyId: string,
+  updates: Partial<{ featured: boolean; availability: PropertyAvailability }>
+): Promise<void> {
+  await updateDoc(doc(db, 'properties', propertyId), {
+    ...updates,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteFirestoreProperty(propertyId: string): Promise<void> {
+  await deleteDoc(doc(db, 'properties', propertyId));
+}
+
+export async function importDefaultPropertiesToFirestore(
+  defaults: Property[]
+): Promise<{ imported: number; skipped: number }> {
+  const existing = await getDocs(query(collection(db, 'properties'), limit(100)));
+  const existingIds = new Set<string>();
+  existing.forEach((d) => existingIds.add(d.id));
+
+  let imported = 0;
+  let skipped = 0;
+  const now = new Date().toISOString();
+
+  for (const prop of defaults) {
+    const id = String(prop.id);
+    if (existingIds.has(id)) {
+      skipped += 1;
+      continue;
+    }
+    const record: FirestoreProperty = {
+      id,
+      propertyNumber: prop.propertyNumber,
+      title: prop.title,
+      name: prop.name,
+      subtitle: prop.subtitle,
+      propertyType: prop.propertyType || (prop.category === 'residential' ? 'Plot' : 'Agricultural Land'),
+      category: prop.category === 'residential' ? 'residential' : 'agricultural',
+      type: prop.type,
+      price: prop.price,
+      ratePerAcre: prop.ratePerAcre,
+      totalPrice: prop.totalPrice,
+      totalPriceShort: prop.totalPriceShort,
+      priceValue: prop.price_value,
+      location: prop.location,
+      description: prop.description,
+      area: prop.areaDisplay || prop.totalLand,
+      acresValue: prop.acresValue,
+      sqft: prop.sqft,
+      featured: Boolean(prop.isFeatured),
+      availability: prop.status === 'Sold' ? 'Sold Out' : prop.status,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await setDoc(doc(db, 'properties', id), record);
+    imported += 1;
+  }
+
+  return { imported, skipped };
+}
+
+export async function updateFirestoreLeadStatus(
+  leadId: string,
+  status: LeadStatus
+): Promise<void> {
+  await updateDoc(doc(db, 'leads', leadId), {
+    status,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteFirestoreLead(leadId: string): Promise<void> {
+  await deleteDoc(doc(db, 'leads', leadId));
+}
+
