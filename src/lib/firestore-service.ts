@@ -9,8 +9,9 @@ import {
   where,
   orderBy,
   onSnapshot,
+  limit,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { Property } from '../types';
 
 export interface FirestoreBookVisit {
@@ -249,4 +250,107 @@ export function subscribeUserFavorites(
       }
     }
   );
+}
+
+export interface FirestorePropertyImage {
+  propertyId: string;
+  imageData: string;
+  fileName?: string;
+  uploadedBy?: string;
+  updatedAt: string;
+}
+
+const PROPERTY_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
+const IMAGE_DATA_PATTERN = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+/**
+ * Subscribe in real time to all uploaded property images so any upload
+ * appears immediately across all visitors and devices.
+ */
+export function subscribePropertyImages(
+  onUpdate: (images: Record<string, string>) => void,
+  onError?: (error: Error) => void
+): () => void {
+  const path = 'propertyImages';
+  const imagesQuery = query(collection(db, path), limit(50));
+
+  return onSnapshot(
+    imagesQuery,
+    (snapshot) => {
+      const map: Record<string, string> = {};
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data() as Partial<FirestorePropertyImage>;
+        const id = data.propertyId || docSnap.id;
+        if (typeof data.imageData === 'string' && data.imageData.startsWith('data:image/')) {
+          map[String(id)] = data.imageData;
+        }
+      });
+      onUpdate(map);
+    },
+    (error) => {
+      console.error('Subscription error on propertyImages:', error);
+      if (onError) onError(error);
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch {
+        // logged
+      }
+    }
+  );
+}
+
+/**
+ * Save or replace an uploaded image for a property in Firestore.
+ */
+export async function saveFirestorePropertyImage(
+  propertyId: string | number,
+  imageData: string,
+  fileName?: string
+): Promise<void> {
+  const cleanId = String(propertyId).trim();
+  if (!PROPERTY_ID_PATTERN.test(cleanId)) {
+    throw new Error('Invalid property identifier.');
+  }
+  if (
+    typeof imageData !== 'string' ||
+    imageData.length < 22 ||
+    imageData.length > 450_000 ||
+    !IMAGE_DATA_PATTERN.test(imageData)
+  ) {
+    throw new Error('Uploaded image format or size is invalid.');
+  }
+
+  const sanitizedFileName = fileName ? fileName.trim().slice(0, 256) : undefined;
+  const uploader = (auth.currentUser?.uid || 'visitor').slice(0, 128);
+
+  const payload: FirestorePropertyImage = {
+    propertyId: cleanId,
+    imageData,
+    ...(sanitizedFileName ? { fileName: sanitizedFileName } : {}),
+    uploadedBy: uploader,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const path = `propertyImages/${cleanId}`;
+  try {
+    await setDoc(doc(db, 'propertyImages', cleanId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Remove an uploaded image for a property in Firestore.
+ */
+export async function deleteFirestorePropertyImage(propertyId: string | number): Promise<void> {
+  const cleanId = String(propertyId).trim();
+  if (!PROPERTY_ID_PATTERN.test(cleanId)) {
+    throw new Error('Invalid property identifier.');
+  }
+  const path = `propertyImages/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'propertyImages', cleanId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
 }

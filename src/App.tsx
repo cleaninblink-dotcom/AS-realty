@@ -1,7 +1,8 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Trees, Home } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { PropertyPhotoUploadSection } from './components/PropertyPhotoUploadSection';
 import { ResidentialPlotsSection } from './components/ResidentialPlotsSection';
 import { PropertyGrid } from './components/PropertyGrid';
 import { PropertyComparisonTable } from './components/PropertyComparisonTable';
@@ -14,25 +15,22 @@ import { BookVisitModal } from './components/BookVisitModal';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
 import { PROPERTIES } from './data/properties';
 import { Property } from './types';
-
-const CUSTOM_IMAGES_STORAGE_KEY = 'nagpur_acres_custom_property_images_v1';
-
-function loadStoredCustomImages(): Record<string, string> {
-  try {
-    const raw = window.localStorage.getItem(CUSTOM_IMAGES_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
+import {
+  loadCachedPropertyImages,
+  saveCachedPropertyImage,
+  removeCachedPropertyImage,
+} from './lib/image-storage';
+import {
+  subscribePropertyImages,
+  saveFirestorePropertyImage,
+  deleteFirestorePropertyImage,
+} from './lib/firestore-service';
 
 export default function App() {
-  // Custom uploaded images for missing or failed property image URLs
-  const [customImages, setCustomImages] = useState<Record<string, string>>(() =>
-    loadStoredCustomImages()
-  );
+  // Uploaded property images synced live via Firestore + cached in IndexedDB
+  const [customImages, setCustomImages] = useState<Record<string, string>>({});
+  const [savingPropertyIds, setSavingPropertyIds] = useState<Record<string, boolean>>({});
+  const inFlightUploadsRef = useRef<Set<string>>(new Set());
 
   // Dynamic theme based on active property section ('agricultural' = Forest Green, 'residential' = Professional Blue)
   const [activeTheme, setActiveTheme] = useState<'agricultural' | 'residential'>('agricultural');
@@ -41,6 +39,47 @@ export default function App() {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [selectedPropertyForBooking, setSelectedPropertyForBooking] = useState<Property | null>(null);
   const [selectedPropertyIdForDetail, setSelectedPropertyIdForDetail] = useState<string | number | null>(null);
+
+  // Hydrate cached images from IndexedDB immediately, then sync live from Firestore
+  useEffect(() => {
+    let isMounted = true;
+    let firestoreHydrated = false;
+
+    loadCachedPropertyImages().then((cached) => {
+      if (isMounted && !firestoreHydrated && Object.keys(cached).length > 0) {
+        setCustomImages((prev) => ({ ...cached, ...prev }));
+      }
+    });
+
+    const unsubscribe = subscribePropertyImages(
+      (remoteImages) => {
+        if (!isMounted) return;
+        firestoreHydrated = true;
+        setCustomImages((prev) => {
+          // Preserve any image currently mid-upload while adopting authoritative Firestore images
+          const next: Record<string, string> = { ...remoteImages };
+          Object.keys(prev).forEach((key) => {
+            if (!(key in next) && inFlightUploadsRef.current.has(key)) {
+              next[key] = prev[key];
+            }
+          });
+          return next;
+        });
+        // Keep IndexedDB cache fresh in the background
+        Object.entries(remoteImages).forEach(([id, dataUrl]) => {
+          saveCachedPropertyImage(id, dataUrl).catch(() => {});
+        });
+      },
+      () => {
+        // Offline or permission fallback keeps IndexedDB/in-memory images usable
+      }
+    );
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, []);
 
   // Automatically switch theme smoothly to blue when entering Residential Plots, and back to Forest Green when returning to Agricultural Land
   useEffect(() => {
@@ -79,17 +118,54 @@ export default function App() {
     };
   }, []);
 
-  const handleUploadPropertyImage = useCallback((propertyId: string | number, dataUrl: string) => {
-    const key = String(propertyId);
-    setCustomImages((prev) => {
-      const next = { ...prev, [key]: dataUrl };
+  const handleUploadPropertyImage = useCallback(
+    async (propertyId: string | number, dataUrl: string, fileName?: string) => {
+      const key = String(propertyId);
+      inFlightUploadsRef.current.add(key);
+      // Optimistically render immediately so the uploaded image appears right away
+      setCustomImages((prev) => ({ ...prev, [key]: dataUrl }));
+      setSavingPropertyIds((prev) => ({ ...prev, [key]: true }));
+
       try {
-        window.localStorage.setItem(CUSTOM_IMAGES_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors while preserving in-memory uploaded image
+        await saveCachedPropertyImage(key, dataUrl);
+        await saveFirestorePropertyImage(key, dataUrl, fileName);
+      } catch (err) {
+        // Local IndexedDB cache and UI state still preserve the uploaded image even if offline
+        console.error('Failed to sync property image to Firestore:', err);
+      } finally {
+        inFlightUploadsRef.current.delete(key);
+        setSavingPropertyIds((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
       }
+    },
+    []
+  );
+
+  const handleRemovePropertyImage = useCallback(async (propertyId: string | number) => {
+    const key = String(propertyId);
+    inFlightUploadsRef.current.delete(key);
+    setCustomImages((prev) => {
+      const next = { ...prev };
+      delete next[key];
       return next;
     });
+    setSavingPropertyIds((prev) => ({ ...prev, [key]: true }));
+
+    try {
+      await removeCachedPropertyImage(key);
+      await deleteFirestorePropertyImage(key);
+    } catch (err) {
+      console.error('Failed to delete property image from Firestore:', err);
+    } finally {
+      setSavingPropertyIds((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
   }, []);
 
   const hydratedProperties = useMemo<Property[]>(() => {
@@ -132,7 +208,7 @@ export default function App() {
   const handleScrollToSection = (sectionId: string) => {
     if (sectionId === 'residential-plots-section') {
       setActiveTheme('residential');
-    } else if (sectionId === 'agricultural-land-section') {
+    } else if (sectionId === 'agricultural-land-section' || sectionId === 'upload-photos-section') {
       setActiveTheme('agricultural');
     }
 
@@ -182,12 +258,25 @@ export default function App() {
 
       {/* Main Content Area */}
       <main>
+        {/* Dedicated Property Image Upload Section */}
+        <PropertyPhotoUploadSection
+          agriculturalProperties={agriculturalProperties}
+          residentialProperties={residentialProperties}
+          uploadedImages={customImages}
+          savingPropertyIds={savingPropertyIds}
+          activeTheme={activeTheme}
+          onUploadImage={handleUploadPropertyImage}
+          onRemoveImage={handleRemovePropertyImage}
+        />
+
         {/* Section 1 (FIRST): Agricultural Land for Sale — Original Forest Green Theme Unchanged */}
         <PropertyGrid
           properties={agriculturalProperties}
+          savingPropertyIds={savingPropertyIds}
           onBookNow={handleBookFromCard}
           onViewDetails={handleViewDetails}
           onUploadImage={handleUploadPropertyImage}
+          onRemoveImage={handleRemovePropertyImage}
         />
 
         {/* Smooth Visual Theme Transition Bridge (Forest Green -> Professional Blue) */}
@@ -229,10 +318,12 @@ export default function App() {
         {/* Section 2 (SECOND): Residential Plots for Sale — Professional Blue Theme */}
         <ResidentialPlotsSection
           properties={residentialProperties}
+          savingPropertyIds={savingPropertyIds}
           isActiveTheme={activeTheme === 'residential'}
           onBookNow={handleOpenBooking}
           onViewDetails={handleViewDetails}
           onUploadImage={handleUploadPropertyImage}
+          onRemoveImage={handleRemovePropertyImage}
           onScrollToAgricultural={() => handleScrollToSection('agricultural-land-section')}
         />
 
@@ -268,9 +359,15 @@ export default function App() {
       {/* Detailed Property Specifications Modal */}
       <PropertyDetailModal
         property={selectedPropertyForDetail}
+        isSavingImage={
+          selectedPropertyForDetail
+            ? Boolean(savingPropertyIds[String(selectedPropertyForDetail.id)])
+            : false
+        }
         onClose={handleCloseDetailModal}
         onBookNow={handleBookFromCard}
         onUploadImage={handleUploadPropertyImage}
+        onRemoveImage={handleRemovePropertyImage}
       />
 
       {/* Direct WhatsApp Consultation Booking Modal */}

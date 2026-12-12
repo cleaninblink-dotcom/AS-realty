@@ -18,7 +18,13 @@
    - Users can update notes or cancel their own booking before completion.
    - Status transitions to `confirmed` or `completed` are reserved for administrators (`isAdmin()`).
 
-4. **Connection Health Check (`/test/{docId}`)**:
+4. **Property Images (`/propertyImages/{propertyId}`)**:
+   - Publicly readable so uploaded property photos immediately appear across all visitors and devices.
+   - Document ID must match `isValidId(propertyId)` and `incoming().propertyId == propertyId`.
+   - `imageData` must be a valid base64 image data URI (`jpeg`, `jpg`, `png`, or `webp`) strictly bounded to `<= 450,000` characters to prevent oversized/malicious payloads.
+   - Strict schema allowlist (`hasOnly`) prevents shadow fields.
+
+5. **Connection Health Check (`/test/{docId}`)**:
    - Read-only probe for client online/offline verification. Writes are blocked.
 
 ---
@@ -47,5 +53,7 @@
     `DELETE /users/user_victim/favorites/prop_01` by `user_attacker` -> PERMISSION_DENIED.
 11. **Spoofed Admin Email without Verification**:
     `GET /bookVisits` with email `shreyashivpeth@gmail.com` but `email_verified: false` -> PERMISSION_DENIED.
-12. **Writing to Unmapped Arbitrary Collection**:
+12. **Malicious Non-Image / Oversized / Shadow Payload on Property Images**:
+    `POST /propertyImages/01` with `imageData: "javascript:alert(1)"` or `imageData` > 450KB or extra shadow field `{"isAdmin": true}` -> PERMISSION_DENIED.
+13. **Writing to Unmapped Arbitrary Collection**:
     `POST /secret_internal_logs/log1` -> PERMISSION_DENIED by global default-deny rule.

@@ -54,14 +54,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-001',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://user51559.na.imgto.link/public/20261104/547fa71fa7ff25f61f282380-whatsapp-image-2026-11-04-at-6-52-02-pm.avif',
-    heroImage:
-      'https://user51559.na.imgto.link/public/20261104/547fa71fa7ff25f61f282380-whatsapp-image-2026-11-04-at-6-52-02-pm.avif',
-    gallery: [
-      'https://user51559.na.imgto.link/public/20261104/547fa71fa7ff25f61f282380-whatsapp-image-2026-11-04-at-6-52-02-pm.avif',
-      'https://user51559.na.imgto.link/public/20261104/4a1a572374b2082031085839-whatsapp-image-2026-11-04-at-6-52-04-pm-2.avif',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 70 Acres Contiguous Holding',
       'Rate: ₹25 Lakh / Acre (Total: ₹17.50 Cr)',
@@ -109,14 +104,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-002',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://user51559.na.imgto.link/public/20261104/4a1a572374b2082031085839-whatsapp-image-2026-11-04-at-6-52-04-pm-2.avif',
-    heroImage:
-      'https://user51559.na.imgto.link/public/20261104/4a1a572374b2082031085839-whatsapp-image-2026-11-04-at-6-52-04-pm-2.avif',
-    gallery: [
-      'https://user51559.na.imgto.link/public/20261104/4a1a572374b2082031085839-whatsapp-image-2026-11-04-at-6-52-04-pm-2.avif',
-      'https://user51559.na.imgto.link/public/20261104/547fa71fa7ff25f61f282380-whatsapp-image-2026-11-04-at-6-52-02-pm.avif',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 6.60 Acres',
       'Rate: ₹22 Lakh / Acre (Total: ₹1.452 Cr)',
@@ -164,13 +154,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-003',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://user51559.na.imgto.link/public/20261104/93db3276da87bd78e26f27ee-whatsapp-image-2026-11-04-at-6-59-32-pm-1.avif',
-    heroImage:
-      'https://user51559.na.imgto.link/public/20261104/93db3276da87bd78e26f27ee-whatsapp-image-2026-11-04-at-6-59-32-pm-1.avif',
-    gallery: [
-      'https://user51559.na.imgto.link/public/20261104/93db3276da87bd78e26f27ee-whatsapp-image-2026-11-04-at-6-59-32-pm-1.avif',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 5 Acres Contiguous',
       'Rate: ₹25 Lakh / Acre (Total: ₹1.25 Cr)',
@@ -217,13 +203,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-004',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://user51559.na.imgto.link/public/20261104/e269b2766495fdc81b7dcb41-whatsapp-image-2026-11-04-at-6-52-09-pm.avif',
-    heroImage:
-      'https://user51559.na.imgto.link/public/20261104/e269b2766495fdc81b7dcb41-whatsapp-image-2026-11-04-at-6-52-09-pm.avif',
-    gallery: [
-      'https://user51559.na.imgto.link/public/20261104/e269b2766495fdc81b7dcb41-whatsapp-image-2026-11-04-at-6-52-09-pm.avif',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 11 Acres',
       'Rate: ₹25 Lakh / Acre (Total: ₹2.75 Cr)',
@@ -270,14 +252,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-005',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://user51559.na.imgto.link/public/20261104/f8429ae5218fb9b62d70f472-whatsapp-image-2026-11-04-at-7-00-22-pm.avif',
-    heroImage:
-      'https://user51559.na.imgto.link/public/20261104/f8429ae5218fb9b62d70f472-whatsapp-image-2026-11-04-at-7-00-22-pm.avif',
-    gallery: [
-      'https://user51559.na.imgto.link/public/20261104/f8429ae5218fb9b62d70f472-whatsapp-image-2026-11-04-at-7-00-22-pm.avif',
-      'https://user51559.na.imgto.link/public/20261104/eaa5f7a74cf78095d58a6c33-whatsapp-image-2026-11-04-at-7-00-22-pm-1.avif',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 3.70 Acres',
       'Rate: ₹50 Lakh / Acre (Total: ₹1.85 Cr)',
@@ -324,14 +301,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-006',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://user51559.na.imgto.link/public/20261104/b76fc0b786299ddd3b5ffe8d-whatsapp-image-2026-11-04-at-6-52-10-pm-1.avif',
-    heroImage:
-      'https://user51559.na.imgto.link/public/20261104/b76fc0b786299ddd3b5ffe8d-whatsapp-image-2026-11-04-at-6-52-10-pm-1.avif',
-    gallery: [
-      'https://user51559.na.imgto.link/public/20261104/b76fc0b786299ddd3b5ffe8d-whatsapp-image-2026-11-04-at-6-52-10-pm-1.avif',
-      'https://user51559.na.imgto.link/public/20261104/5ea173556bfff92e0be3a65f-whatsapp-image-2026-11-04-at-6-52-10-pm.avif',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 5 Acres',
       'Rate: ₹18 Lakh / Acre (Total: ₹90 Lakh)',
@@ -378,14 +350,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-007',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://user51559.na.imgto.link/public/20261104/fc5a2529a2127e3159bd53d7-whatsapp-image-2026-11-04-at-6-52-03-pm-1.avif',
-    heroImage:
-      'https://user51559.na.imgto.link/public/20261104/fc5a2529a2127e3159bd53d7-whatsapp-image-2026-11-04-at-6-52-03-pm-1.avif',
-    gallery: [
-      'https://user51559.na.imgto.link/public/20261104/fc5a2529a2127e3159bd53d7-whatsapp-image-2026-11-04-at-6-52-03-pm-1.avif',
-      'https://user51559.na.imgto.link/public/20261104/1a12307ad1eab0a27f7a476c-whatsapp-image-2026-11-04-at-6-52-03-pm.avif',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 6.50 Acres',
       'Rate: ₹28 Lakh / Acre (Total: ₹1.82 Cr)',
@@ -432,13 +399,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-008',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcS8pK_whDSucu5_DoCgHg5uGKGrudnWMPuI62wfEfRQ&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcS8pK_whDSucu5_DoCgHg5uGKGrudnWMPuI62wfEfRQ&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcS8pK_whDSucu5_DoCgHg5uGKGrudnWMPuI62wfEfRQ&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 20 Acres Contiguous Holding',
       'Rate: ₹22 Lakh / Acre (Total: ₹4.40 Cr)',
@@ -485,13 +448,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-009',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuaTLEaWyMrd_7OJstT8y0U60DHEPmRr0AB2m1bbnlCg&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuaTLEaWyMrd_7OJstT8y0U60DHEPmRr0AB2m1bbnlCg&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuaTLEaWyMrd_7OJstT8y0U60DHEPmRr0AB2m1bbnlCg&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 12 Acres',
       'Rate: ₹22 Lakh / Acre (Total: ₹2.64 Cr)',
@@ -538,13 +497,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-010',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQEViet1LnEbhDkjD38PLPZTLBCdgmaqETroagbVTMVQ&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQEViet1LnEbhDkjD38PLPZTLBCdgmaqETroagbVTMVQ&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQEViet1LnEbhDkjD38PLPZTLBCdgmaqETroagbVTMVQ&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 6.37 Acres',
       'Rate: ₹1 Crore / Acre (Total: ₹6.37 Cr)',
@@ -592,13 +547,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-011',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_SbMqiJA6a8a1X3_wayrZYKxIgvoSVHViFTuzXkTDdA&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_SbMqiJA6a8a1X3_wayrZYKxIgvoSVHViFTuzXkTDdA&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ_SbMqiJA6a8a1X3_wayrZYKxIgvoSVHViFTuzXkTDdA&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 22 Acres Contiguous',
       'Rate: ₹25 Lakh / Acre (Total: ₹5.50 Cr)',
@@ -645,13 +596,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-012',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQD2k1AyiOFTtrTTCN8FDrOpQdPVJWqH54iop6ay_rZZw&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQD2k1AyiOFTtrTTCN8FDrOpQdPVJWqH54iop6ay_rZZw&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQD2k1AyiOFTtrTTCN8FDrOpQdPVJWqH54iop6ay_rZZw&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 10 Acres',
       'Rate: ₹25 Lakh / Acre (Total: ₹2.50 Cr)',
@@ -698,13 +645,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-013',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoyoHU9TYcUt8HWWCqPrv9BlEbFWY5vDa6IaITZtfZow&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoyoHU9TYcUt8HWWCqPrv9BlEbFWY5vDa6IaITZtfZow&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoyoHU9TYcUt8HWWCqPrv9BlEbFWY5vDa6IaITZtfZow&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 3.36 Acres',
       'Rate: ₹26 Lakh / Acre (Total: ₹87.36 Lakh)',
@@ -751,13 +694,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-014',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQooGHlXPCDeG-ryJuQWt-j7aJfbYYjnzUqAm8AXicT8w&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQooGHlXPCDeG-ryJuQWt-j7aJfbYYjnzUqAm8AXicT8w&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQooGHlXPCDeG-ryJuQWt-j7aJfbYYjnzUqAm8AXicT8w&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 4.50 Acres',
       'Rate: ₹19 Lakh / Acre (Total: ₹85.50 Lakh)',
@@ -804,13 +743,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-015',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFsCuuWOA4MiahByg8s7SNlOU0mm02F48lL2-sZBqE9Q&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFsCuuWOA4MiahByg8s7SNlOU0mm02F48lL2-sZBqE9Q&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFsCuuWOA4MiahByg8s7SNlOU0mm02F48lL2-sZBqE9Q&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Total Land: 5 Acres',
       'Rate: ₹34 Lakh / Acre (Total: ₹1.70 Cr)',
@@ -854,13 +789,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-016',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRm4XTcylOSVhFc-KgnW9V2BSYC058NifgceNjVmi9bPw&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRm4XTcylOSVhFc-KgnW9V2BSYC058NifgceNjVmi9bPw&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRm4XTcylOSVhFc-KgnW9V2BSYC058NifgceNjVmi9bPw&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 2.25 Acres (Farm Land / Commercial Land)',
       'Rate: ₹75 Lakh / Acre (Total: ₹1.6875 Crore • Urgent Sale)',
@@ -903,13 +834,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-017',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS7I_gFzB7U9dbZYbOF5b90999A9tlj1Uc1W5yTJjmozA&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS7I_gFzB7U9dbZYbOF5b90999A9tlj1Uc1W5yTJjmozA&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS7I_gFzB7U9dbZYbOF5b90999A9tlj1Uc1W5yTJjmozA&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 4 Acres Agricultural Land',
       'Location: Mauja Kelzar',
@@ -952,13 +879,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-018',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYhVGXhcST0SJRyRj6ASclCM6s4O8G1k5EqiLKWSpd_g&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYhVGXhcST0SJRyRj6ASclCM6s4O8G1k5EqiLKWSpd_g&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYhVGXhcST0SJRyRj6ASclCM6s4O8G1k5EqiLKWSpd_g&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 1.45 Acres Agricultural Land',
       'Rate: ₹75 Lakh / Acre',
@@ -1002,13 +925,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-019',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSlbIMPJzWPxK4GlbAcNuBR9UdOA3-DEHVZK_VRUTwvQ&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSlbIMPJzWPxK4GlbAcNuBR9UdOA3-DEHVZK_VRUTwvQ&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSlbIMPJzWPxK4GlbAcNuBR9UdOA3-DEHVZK_VRUTwvQ&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 1.25 Acres Agricultural Land',
       'Location: Village Parsodi',
@@ -1050,13 +969,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: false,
     reraId: 'AGRI-NAG-020',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMf65NgabsQEFk4wwPYMtmxCvscd0jjTTOzlwoYV9UbQ&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMf65NgabsQEFk4wwPYMtmxCvscd0jjTTOzlwoYV9UbQ&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMf65NgabsQEFk4wwPYMtmxCvscd0jjTTOzlwoYV9UbQ&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 2.5 Acres Agricultural Land',
       'Location: Village Parsodi',
@@ -1101,13 +1016,9 @@ export const PROPERTIES: Property[] = [
     isFeatured: true,
     reraId: 'AGRI-NAG-021',
     possession: 'Immediate Registry / Clear Title',
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6vn-lraAahL9D0q3wOoY6N60c_qZprNMYy3cFelv32A&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6vn-lraAahL9D0q3wOoY6N60c_qZprNMYy3cFelv32A&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6vn-lraAahL9D0q3wOoY6N60c_qZprNMYy3cFelv32A&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 2.5 Acres Agricultural Land',
       'Location: Parsodi',
@@ -1198,13 +1109,9 @@ export const PROPERTIES: Property[] = [
     sqft: 3550,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQhyzDFV4wiERMD7kerslW5nMJ-xYMKu9O3GCr46o-37g&s=10',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQhyzDFV4wiERMD7kerslW5nMJ-xYMKu9O3GCr46o-37g&s=10',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQhyzDFV4wiERMD7kerslW5nMJ-xYMKu9O3GCr46o-37g&s=10',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: Approximately 3,550 sq. ft.',
       'Facing: North',
@@ -1239,13 +1146,9 @@ export const PROPERTIES: Property[] = [
     sqft: 2400,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbp9zD-db40cYAHa8LbK8-yW9QxdvT2lXr5QsxMvG_UA&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbp9zD-db40cYAHa8LbK8-yW9QxdvT2lXr5QsxMvG_UA&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbp9zD-db40cYAHa8LbK8-yW9QxdvT2lXr5QsxMvG_UA&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 2,400 sq. ft.',
       'Location: Zhingabai Takli',
@@ -1276,13 +1179,9 @@ export const PROPERTIES: Property[] = [
     sqft: 1800,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkX1a4Z_Y4SYv03RhCsywWbNUZTj9Rx6wb7PiCaPZXKQ&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkX1a4Z_Y4SYv03RhCsywWbNUZTj9Rx6wb7PiCaPZXKQ&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkX1a4Z_Y4SYv03RhCsywWbNUZTj9Rx6wb7PiCaPZXKQ&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 1,800 sq. ft.',
       'Location: Zhingabai Takli / Godhani',
@@ -1314,13 +1213,9 @@ export const PROPERTIES: Property[] = [
     sqft: 2000,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8VH7kfM502Gg5RW-KqDhRg689N5YrA0OHeJB_GftmeQ&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8VH7kfM502Gg5RW-KqDhRg689N5YrA0OHeJB_GftmeQ&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8VH7kfM502Gg5RW-KqDhRg689N5YrA0OHeJB_GftmeQ&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 2,000 sq. ft.',
       'Location: Zhingabai Takli / Godhani',
@@ -1351,13 +1246,9 @@ export const PROPERTIES: Property[] = [
     sqft: 1500,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS1l58Zhl0Th4mwX_GCL7L-IbQ-7zGSDyFhWrXrZB3t0g&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS1l58Zhl0Th4mwX_GCL7L-IbQ-7zGSDyFhWrXrZB3t0g&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS1l58Zhl0Th4mwX_GCL7L-IbQ-7zGSDyFhWrXrZB3t0g&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 1,500 sq. ft.',
       'Location: Zhingabai Takli / Godhani',
@@ -1387,13 +1278,9 @@ export const PROPERTIES: Property[] = [
     sqft: 1500,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSzIZ5wz0TuaQt8OalVdUqxNMIdv4xfUIWoByRUWvHrCg&s',
-    heroImage:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSzIZ5wz0TuaQt8OalVdUqxNMIdv4xfUIWoByRUWvHrCg&s',
-    gallery: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSzIZ5wz0TuaQt8OalVdUqxNMIdv4xfUIWoByRUWvHrCg&s',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Area: 1,500 sq. ft.',
       'Location: Zhingabai Takli / Godhani',
@@ -1425,13 +1312,9 @@ export const PROPERTIES: Property[] = [
     sqft: 1000,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://imagecdn.99acres.com/media1/40424/2/808482483M-1785748991782.jpg',
-    heroImage:
-      'https://imagecdn.99acres.com/media1/40424/2/808482483M-1785748991782.jpg',
-    gallery: [
-      'https://imagecdn.99acres.com/media1/40424/2/808482483M-1785748991782.jpg',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Location: Arya Nagar',
       'Area: 1,000 sq. ft.',
@@ -1464,13 +1347,9 @@ export const PROPERTIES: Property[] = [
     sqft: 1200,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://imagecdn.99acres.com/media1/44034/5/880685593M-1794576403019.jpg',
-    heroImage:
-      'https://imagecdn.99acres.com/media1/44034/5/880685593M-1794576403019.jpg',
-    gallery: [
-      'https://imagecdn.99acres.com/media1/44034/5/880685593M-1794576403019.jpg',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Location: Arya Nagar',
       'Area: 1,200 sq. ft.',
@@ -1501,13 +1380,9 @@ export const PROPERTIES: Property[] = [
     sqft: 1500,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://imagecdn.99acres.com/media1/44767/18/895358241M-1796360747586.jpg',
-    heroImage:
-      'https://imagecdn.99acres.com/media1/44767/18/895358241M-1796360747586.jpg',
-    gallery: [
-      'https://imagecdn.99acres.com/media1/44767/18/895358241M-1796360747586.jpg',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Location: Arya Nagar',
       'Area: 1,500 sq. ft.',
@@ -1537,13 +1412,9 @@ export const PROPERTIES: Property[] = [
     sqft: 1000,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://imagecdn.99acres.com/media1/44747/13/894953599M-1796305086286.jpg',
-    heroImage:
-      'https://imagecdn.99acres.com/media1/44747/13/894953599M-1796305086286.jpg',
-    gallery: [
-      'https://imagecdn.99acres.com/media1/44747/13/894953599M-1796305086286.jpg',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Location: Arya Nagar',
       'Area: 1,000 sq. ft.',
@@ -1573,13 +1444,9 @@ export const PROPERTIES: Property[] = [
     sqft: 800,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://imagecdn.99acres.com/media1/44663/0/893260811M-1796129342195.jpg',
-    heroImage:
-      'https://imagecdn.99acres.com/media1/44663/0/893260811M-1796129342195.jpg',
-    gallery: [
-      'https://imagecdn.99acres.com/media1/44663/0/893260811M-1796129342195.jpg',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Location: Arya Nagar',
       'Area: 800 sq. ft.',
@@ -1609,13 +1476,9 @@ export const PROPERTIES: Property[] = [
     sqft: 1400,
     bathrooms: 0,
     isFeatured: false,
-    imageUrl:
-      'https://imagecdn.99acres.com/media1/44083/14/881674651M-1794718864719.jpg',
-    heroImage:
-      'https://imagecdn.99acres.com/media1/44083/14/881674651M-1794718864719.jpg',
-    gallery: [
-      'https://imagecdn.99acres.com/media1/44083/14/881674651M-1794718864719.jpg',
-    ],
+    imageUrl: '',
+    heroImage: '',
+    gallery: [],
     features: [
       'Location: Arya Nagar',
       'Area: 1,400 sq. ft.',

@@ -40,6 +40,34 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Validation Blueprint for Property Images
+    function isValidPropertyImage(data, propertyId) {
+      return data.keys().hasAll(['propertyId', 'imageData', 'updatedAt']) &&
+        data.keys().hasOnly(['propertyId', 'imageData', 'fileName', 'uploadedBy', 'updatedAt']) &&
+        data.propertyId is string && data.propertyId == propertyId && data.propertyId.size() > 0 && data.propertyId.size() <= 128 &&
+        data.imageData is string && data.imageData.size() >= 22 && data.imageData.size() <= 450000 &&
+        data.imageData.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$') &&
+        (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 256)) &&
+        (!('uploadedBy' in data) || (data.uploadedBy is string && data.uploadedBy.size() <= 128)) &&
+        data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    // Property Images Collection: /propertyImages/{propertyId}
+    match /propertyImages/{propertyId} {
+      allow get: if isValidId(propertyId);
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+
+      allow create: if isValidId(propertyId) &&
+        isValidPropertyImage(incoming(), propertyId);
+
+      allow update: if isValidId(propertyId) &&
+        isValidPropertyImage(incoming(), propertyId) &&
+        incoming().propertyId == existing().propertyId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['imageData', 'fileName', 'uploadedBy', 'updatedAt']);
+
+      allow delete: if isValidId(propertyId);
+    }
+
     // Validation Blueprint for User Profiles
     function isValidUserProfile(data) {
       return data.keys().hasAll(['id', 'email', 'displayName', 'role', 'createdAt']) &&

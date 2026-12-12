@@ -20,19 +20,23 @@ import { COMPANY_DETAILS } from '../data/properties';
 
 interface ResidentialPlotsSectionProps {
   properties: Property[];
+  savingPropertyIds?: Record<string, boolean>;
   isActiveTheme?: boolean;
   onBookNow: (property?: Property | null) => void;
   onViewDetails: (property: Property) => void;
-  onUploadImage?: (propertyId: string | number, dataUrl: string) => void;
+  onUploadImage?: (propertyId: string | number, dataUrl: string, fileName?: string) => Promise<void> | void;
+  onRemoveImage?: (propertyId: string | number) => Promise<void> | void;
   onScrollToAgricultural: () => void;
 }
 
 export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = ({
   properties,
+  savingPropertyIds,
   isActiveTheme = false,
   onBookNow,
   onViewDetails,
   onUploadImage,
+  onRemoveImage,
   onScrollToAgricultural,
 }) => {
   const [locationFilter, setLocationFilter] = useState('all');
@@ -320,9 +324,11 @@ export const ResidentialPlotsSection: React.FC<ResidentialPlotsSectionProps> = (
                   key={property.id}
                   property={property}
                   themeVariant="residential"
+                  isSavingImage={Boolean(savingPropertyIds?.[String(property.id)])}
                   onBookNow={(p) => onBookNow(p)}
                   onViewDetails={onViewDetails}
                   onUploadImage={onUploadImage}
+                  onRemoveImage={onRemoveImage}
                 />
               ))}
             </div>

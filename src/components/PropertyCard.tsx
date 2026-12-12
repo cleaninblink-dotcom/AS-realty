@@ -21,17 +21,21 @@ import { PropertyImageMedia } from './PropertyImageMedia';
 interface PropertyCardProps {
   property: Property;
   themeVariant?: 'agricultural' | 'residential';
+  isSavingImage?: boolean;
   onBookNow: (property: Property) => void;
   onViewDetails: (property: Property) => void;
-  onUploadImage?: (propertyId: string | number, dataUrl: string) => void;
+  onUploadImage?: (propertyId: string | number, dataUrl: string, fileName?: string) => Promise<void> | void;
+  onRemoveImage?: (propertyId: string | number) => Promise<void> | void;
 }
 
 export const PropertyCard: React.FC<PropertyCardProps> = ({
   property,
   themeVariant = 'agricultural',
+  isSavingImage = false,
   onBookNow,
   onViewDetails,
   onUploadImage,
+  onRemoveImage,
 }) => {
   const isResidential = themeVariant === 'residential';
   const isLakeTouch = property.specialFeature?.includes('Lake');
@@ -73,9 +77,14 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
           alt={property.title}
           isSoldOut={isSoldOut}
           size="card"
+          themeVariant={themeVariant}
+          isSaving={isSavingImage}
           onUploadImage={
-            onUploadImage ? (dataUrl) => onUploadImage(property.id, dataUrl) : undefined
+            onUploadImage
+              ? (dataUrl, fileName) => onUploadImage(property.id, dataUrl, fileName)
+              : undefined
           }
+          onRemoveImage={onRemoveImage ? () => onRemoveImage(property.id) : undefined}
         />
       </div>
 

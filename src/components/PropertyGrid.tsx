@@ -17,9 +17,11 @@ import {
 
 interface PropertyGridProps {
   properties: Property[];
+  savingPropertyIds?: Record<string, boolean>;
   onBookNow: (property: Property) => void;
   onViewDetails: (property: Property) => void;
-  onUploadImage?: (propertyId: string | number, dataUrl: string) => void;
+  onUploadImage?: (propertyId: string | number, dataUrl: string, fileName?: string) => Promise<void> | void;
+  onRemoveImage?: (propertyId: string | number) => Promise<void> | void;
 }
 
 function normalizeAgriLocation(loc: string): string {
@@ -28,9 +30,11 @@ function normalizeAgriLocation(loc: string): string {
 
 export const PropertyGrid: React.FC<PropertyGridProps> = ({
   properties,
+  savingPropertyIds,
   onBookNow,
   onViewDetails,
   onUploadImage,
+  onRemoveImage,
 }) => {
   const [activeTab, setActiveTab] = useState<'all' | 'highway' | 'water' | 'tar' | 'near'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -140,7 +144,7 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
   return (
     <section
       id="agricultural-land-section"
-      className="pt-36 pb-16 sm:pt-40 lg:pt-36 sm:pb-20 scroll-mt-28 bg-[#F8F9FA] relative"
+      className="pt-8 pb-16 sm:pt-10 sm:pb-20 scroll-mt-28 bg-[#F8F9FA] relative"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
@@ -382,9 +386,11 @@ export const PropertyGrid: React.FC<PropertyGridProps> = ({
               <PropertyCard
                 key={property.id}
                 property={property}
+                isSavingImage={Boolean(savingPropertyIds?.[String(property.id)])}
                 onBookNow={onBookNow}
                 onViewDetails={onViewDetails}
                 onUploadImage={onUploadImage}
+                onRemoveImage={onRemoveImage}
               />
             ))}
           </div>

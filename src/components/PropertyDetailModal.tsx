@@ -26,16 +26,20 @@ import { PropertyImageMedia } from './PropertyImageMedia';
 
 interface PropertyDetailModalProps {
   property: Property | null;
+  isSavingImage?: boolean;
   onClose: () => void;
   onBookNow: (property: Property) => void;
-  onUploadImage?: (propertyId: string | number, dataUrl: string) => void;
+  onUploadImage?: (propertyId: string | number, dataUrl: string, fileName?: string) => Promise<void> | void;
+  onRemoveImage?: (propertyId: string | number) => Promise<void> | void;
 }
 
 export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
   property,
+  isSavingImage = false,
   onClose,
   onBookNow,
   onUploadImage,
+  onRemoveImage,
 }) => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -197,9 +201,14 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
               alt={`${propertyName} - View ${activeImageIndex + 1}`}
               isSoldOut={isSoldOut}
               size="modal"
+              themeVariant={isResidential ? 'residential' : 'agricultural'}
+              isSaving={isSavingImage}
               onUploadImage={
-                onUploadImage ? (dataUrl) => onUploadImage(property.id, dataUrl) : undefined
+                onUploadImage
+                  ? (dataUrl, fileName) => onUploadImage(property.id, dataUrl, fileName)
+                  : undefined
               }
+              onRemoveImage={onRemoveImage ? () => onRemoveImage(property.id) : undefined}
             />
 
             {/* Image Navigation Controls */}

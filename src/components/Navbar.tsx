@@ -39,6 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   const navLinks = [
+    { name: 'Upload Property Images', id: 'upload-photos-section' },
     { name: 'Agricultural Land for Sale', id: 'agricultural-land-section' },
     { name: 'Residential Plots for Sale', id: 'residential-plots-section' },
     { name: 'Property Comparison', id: 'comparison-section' },
