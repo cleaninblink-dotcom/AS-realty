@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ImagePlus, Upload, Trash2, RefreshCw, Loader2 } from 'lucide-react';
+import { ImagePlus, Upload, Trash2, Loader2 } from 'lucide-react';
 import { compressImageForUpload } from '../lib/image-storage';
 
 interface PropertyImageMediaProps {
@@ -71,7 +71,7 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!onUploadImage) return;
+    if (!onUploadImage || !showUploadBox) return;
     setIsDragging(true);
   };
 
@@ -85,7 +85,7 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    if (!onUploadImage) return;
+    if (!onUploadImage || !showUploadBox) return;
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
     await processSelectedFile(file);
@@ -131,48 +131,22 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
             loading={size === 'card' ? 'lazy' : 'eager'}
           />
 
-          {/* Subtle Change / Remove controls on uploaded image */}
-          {onUploadImage && (
+          {/* Optional Remove control on uploaded image */}
+          {onRemoveImage && (
             <div
               onClick={(e) => e.stopPropagation()}
               className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5"
             >
               <button
                 type="button"
-                onClick={handleUploadClick}
+                onClick={handleRemoveClick}
                 disabled={busy}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/65 hover:bg-black/85 text-white backdrop-blur-md border border-white/20 text-[11px] font-semibold shadow-md transition-all cursor-pointer disabled:opacity-60"
-                title="Change property image"
+                className="p-1.5 rounded-lg bg-black/65 hover:bg-red-600/90 text-white backdrop-blur-md border border-white/20 shadow-md transition-all cursor-pointer disabled:opacity-60"
+                title="Remove property image"
+                aria-label="Remove property image"
               >
-                {busy ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <RefreshCw className="w-3 h-3" />
-                )}
-                <span>{busy ? 'Saving...' : 'Change Photo'}</span>
+                <Trash2 className="w-3.5 h-3.5" />
               </button>
-
-              {onRemoveImage && (
-                <button
-                  type="button"
-                  onClick={handleRemoveClick}
-                  disabled={busy}
-                  className="p-1.5 rounded-lg bg-black/65 hover:bg-red-600/90 text-white backdrop-blur-md border border-white/20 shadow-md transition-all cursor-pointer disabled:opacity-60"
-                  title="Remove property image"
-                  aria-label="Remove property image"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {isDragging && (
-            <div className="absolute inset-0 z-30 bg-black/60 backdrop-blur-xs flex items-center justify-center border-2 border-dashed border-white rounded-t-2xl pointer-events-none">
-              <div className="px-4 py-2 rounded-xl bg-white/95 text-slate-900 font-bold text-xs flex items-center gap-2 shadow-lg">
-                <Upload className="w-4 h-4" />
-                <span>Drop to replace photo</span>
-              </div>
             </div>
           )}
         </>
