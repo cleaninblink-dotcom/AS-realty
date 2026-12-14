@@ -10,18 +10,6 @@ import { auth, db, googleProvider, handleFirestoreError, OperationType } from '.
 
 export const ADMIN_EMAIL = 'shreyashivpeth@gmail.com';
 
-function getAllowedAdminEmails(): string[] {
-  const configured = (import.meta.env.VITE_ADMIN_EMAILS as string | undefined) || '';
-  const list = configured
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  if (!list.includes(ADMIN_EMAIL.toLowerCase())) {
-    list.push(ADMIN_EMAIL.toLowerCase());
-  }
-  return list;
-}
-
 export interface UserProfile {
   id: string;
   email: string;
@@ -49,61 +37,40 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [isAllowlistedAdminDoc, setIsAllowlistedAdminDoc] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const allowedEmails = getAllowedAdminEmails();
   const isAdmin = Boolean(
     user &&
       user.emailVerified &&
-      (isAllowlistedAdminDoc ||
-        (user.email && allowedEmails.includes(user.email.toLowerCase())))
+      user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
   );
 
   useEffect(() => {
     let unsubscribeProfile: (() => void) | null = null;
-    let isMounted = true;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
-      if (!isMounted) return;
       setUser(currentUser);
 
       if (currentUser) {
-        // Check /admins/{uid} allowlist document (read-only by owner per firestore.rules)
-        if (currentUser.emailVerified) {
-          try {
-            const adminDocSnap = await getDoc(doc(db, 'admins', currentUser.uid));
-            if (isMounted) {
-              setIsAllowlistedAdminDoc(adminDocSnap.exists());
-            }
-          } catch {
-            if (isMounted) {
-              setIsAllowlistedAdminDoc(false);
-            }
-          }
-        } else {
-          setIsAllowlistedAdminDoc(false);
-        }
-
         const userDocRef = doc(db, 'users', currentUser.uid);
 
-        // Fetch or create initial profile (always role: 'user' on client create; privilege escalation blocked in rules)
+        // Fetch or create initial profile (requires verified email per Firestore rules)
         try {
           const snapshot = await getDoc(userDocRef);
           if (!snapshot.exists() && currentUser.emailVerified) {
             const newProfile: UserProfile = {
               id: currentUser.uid,
               email: currentUser.email || '',
-              displayName: currentUser.displayName || 'Client',
+              displayName: currentUser.displayName || 'VIP Client',
               photoURL: currentUser.photoURL || '',
               role: 'user',
               createdAt: new Date().toISOString(),
             };
             await setDoc(userDocRef, newProfile);
-            if (isMounted) setUserProfile(newProfile);
+            setUserProfile(newProfile);
           } else if (snapshot.exists()) {
-            if (isMounted) setUserProfile(snapshot.data() as UserProfile);
+            setUserProfile(snapshot.data() as UserProfile);
           }
         } catch (err) {
           console.error('Error fetching/creating user document:', err);
@@ -113,7 +80,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         unsubscribeProfile = onSnapshot(
           userDocRef,
           (docSnap) => {
-            if (isMounted && docSnap.exists()) {
+            if (docSnap.exists()) {
               setUserProfile(docSnap.data() as UserProfile);
             }
           },
@@ -127,20 +94,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         );
       } else {
         setUserProfile(null);
-        setIsAllowlistedAdminDoc(false);
         if (unsubscribeProfile) {
           unsubscribeProfile();
           unsubscribeProfile = null;
         }
       }
 
-      if (isMounted) {
-        setLoading(false);
-      }
+      setLoading(false);
     });
 
     return () => {
-      isMounted = false;
       unsubscribeAuth();
       if (unsubscribeProfile) {
         unsubscribeProfile();
@@ -152,11 +115,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setError(null);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (err: unknown) {
-      const firebaseErr = err as { code?: string; message?: string };
+    } catch (err: any) {
       console.error('Google Sign-in failed:', err);
-      if (firebaseErr.code !== 'auth/popup-closed-by-user') {
-        setError(firebaseErr.message || 'Failed to authenticate with Google. Please try again.');
+      // Suppress standard popup closed by user error
+      if (err.code !== 'auth/popup-closed-by-user') {
+        setError(err.message || 'Failed to authenticate with Google. Please try again.');
       }
       throw err;
     }
@@ -168,11 +131,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       await firebaseSignOut(auth);
       setUser(null);
       setUserProfile(null);
-      setIsAllowlistedAdminDoc(false);
-    } catch (err: unknown) {
-      const firebaseErr = err as { message?: string };
+    } catch (err: any) {
       console.error('Sign-out failed:', err);
-      setError(firebaseErr.message || 'Failed to sign out.');
+      setError(err.message || 'Failed to sign out.');
       throw err;
     }
   };

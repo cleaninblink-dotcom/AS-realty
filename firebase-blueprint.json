@@ -1,70 +1,5 @@
 {
   "entities": {
-    "PostedProperty": {
-      "title": "PostedProperty",
-      "description": "Public property listing submitted by visitors via Post Your Property (excludes seller contact number for privacy)",
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique posted property identifier",
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "category": {
-          "type": "string",
-          "description": "Whether the listing is a residential plot or agricultural land",
-          "enum": ["residential", "agricultural"]
-        },
-        "propertyType": {
-          "type": "string",
-          "description": "Display label for property category",
-          "enum": ["Residential Plot", "Agricultural Land"]
-        },
-        "location": {
-          "type": "string",
-          "description": "Property location in or around Nagpur",
-          "minLength": 2,
-          "maxLength": 256
-        },
-        "price": {
-          "type": "string",
-          "description": "Formatted asking price entered by seller",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "priceValue": {
-          "type": "number",
-          "description": "Parsed numeric price in INR for filtering and sorting"
-        },
-        "area": {
-          "type": "string",
-          "description": "Optional area / size text (sq. ft. or acres)",
-          "maxLength": 128
-        },
-        "acresValue": {
-          "type": "number",
-          "description": "Optional parsed acres value for agricultural land filters"
-        },
-        "sqft": {
-          "type": "number",
-          "description": "Optional parsed sq. ft. value for plot filters"
-        },
-        "imageData": {
-          "type": "string",
-          "description": "Compressed base64 JPEG/PNG/WebP data URL of the uploaded property photo",
-          "minLength": 22,
-          "maxLength": 450000,
-          "pattern": "^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$"
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "ISO timestamp when property was posted",
-          "maxLength": 64
-        }
-      },
-      "required": ["id", "category", "propertyType", "location", "price", "priceValue", "imageData", "createdAt"]
-    },
     "UserProfile": {
       "title": "UserProfile",
       "description": "Public and private profile data for registered users",
@@ -115,7 +50,7 @@
     },
     "BookVisit": {
       "title": "BookVisit",
-      "description": "Luxury property site visit appointment booking",
+      "description": "Property site visit appointment booking",
       "type": "object",
       "properties": {
         "id": {
@@ -145,7 +80,7 @@
         },
         "propertyName": {
           "type": "string",
-          "description": "Name of the luxury residence for the site visit",
+          "description": "Name of the property for the site visit",
           "maxLength": 256
         },
         "visitDate": {
@@ -183,7 +118,7 @@
     },
     "FavoriteProperty": {
       "title": "FavoriteProperty",
-      "description": "User saved favorite or shortlisted luxury residence",
+      "description": "User saved favorite or shortlisted property",
       "type": "object",
       "properties": {
         "id": {
@@ -198,7 +133,7 @@
         },
         "propertyName": {
           "type": "string",
-          "description": "Name of the luxury residence",
+          "description": "Name of the property",
           "maxLength": 256
         },
         "propertyPrice": {
@@ -223,13 +158,241 @@
         }
       },
       "required": ["id", "userId", "propertyName", "savedAt"]
+    },
+    "SubmittedProperty": {
+      "title": "SubmittedProperty",
+      "description": "Publicly listed property submitted via Post Your Property (strictly non-PII)",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique Firestore document identifier",
+          "maxLength": 64
+        },
+        "propertyCode": {
+          "type": "string",
+          "description": "Display Property ID (e.g., NA-AG-1042)",
+          "maxLength": 32
+        },
+        "slug": {
+          "type": "string",
+          "description": "SEO-friendly listing URL slug",
+          "maxLength": 160
+        },
+        "propertyType": {
+          "type": "string",
+          "description": "Property type",
+          "enum": ["agricultural", "residential"]
+        },
+        "categoryLabel": {
+          "type": "string",
+          "description": "Human-readable category label",
+          "enum": ["Agriculture Land", "Residential Plot"]
+        },
+        "location": {
+          "type": "string",
+          "description": "City, village, area, or address",
+          "maxLength": 200
+        },
+        "areaValue": {
+          "type": "number",
+          "description": "Numeric area size"
+        },
+        "areaUnit": {
+          "type": "string",
+          "description": "Dynamic area unit",
+          "enum": ["Acres", "Sq. Ft."]
+        },
+        "areaDisplay": {
+          "type": "string",
+          "description": "Formatted area string",
+          "maxLength": 64
+        },
+        "totalPriceValue": {
+          "type": "number",
+          "description": "Total property price in INR"
+        },
+        "totalPriceDisplay": {
+          "type": "string",
+          "description": "Formatted Indian Rupee price display",
+          "maxLength": 64
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional property description",
+          "maxLength": 2000
+        },
+        "thumbnailData": {
+          "type": "string",
+          "description": "Compressed cover image data URL",
+          "maxLength": 220000
+        },
+        "imageCount": {
+          "type": "number",
+          "description": "Total number of uploaded images"
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether listing is publicly visible"
+        },
+        "status": {
+          "type": "string",
+          "description": "Listing availability status",
+          "enum": ["Available", "Urgent Sale", "Under Discussion", "Sold Out"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO creation timestamp",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO update timestamp",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "id",
+        "propertyCode",
+        "slug",
+        "propertyType",
+        "categoryLabel",
+        "location",
+        "areaValue",
+        "areaUnit",
+        "areaDisplay",
+        "totalPriceValue",
+        "totalPriceDisplay",
+        "thumbnailData",
+        "imageCount",
+        "published",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SubmittedPropertyImage": {
+      "title": "SubmittedPropertyImage",
+      "description": "Compressed uploaded image belonging to a submitted property",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Image document ID (index string)",
+          "maxLength": 16
+        },
+        "propertyId": {
+          "type": "string",
+          "description": "Parent property document ID",
+          "maxLength": 64
+        },
+        "index": {
+          "type": "number",
+          "description": "Zero-based image order"
+        },
+        "imageData": {
+          "type": "string",
+          "description": "Compressed image data URL",
+          "maxLength": 450000
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of stored image",
+          "enum": ["image/jpeg", "image/png", "image/webp"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO creation timestamp",
+          "maxLength": 64
+        }
+      },
+      "required": ["id", "propertyId", "index", "imageData", "mimeType", "createdAt"]
+    },
+    "SubmittedPropertyOwner": {
+      "title": "SubmittedPropertyOwner",
+      "description": "Strictly private owner contact details accessible only to Nagpur Acres admin",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Matches parent propertyId",
+          "maxLength": 64
+        },
+        "propertyId": {
+          "type": "string",
+          "description": "Parent submitted property document ID",
+          "maxLength": 64
+        },
+        "propertyCode": {
+          "type": "string",
+          "description": "Display Property ID",
+          "maxLength": 32
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Property owner full name",
+          "maxLength": 120
+        },
+        "ownerMobile": {
+          "type": "string",
+          "description": "Property owner mobile number (strictly private)",
+          "maxLength": 20
+        },
+        "whatsappStatus": {
+          "type": "string",
+          "description": "Status of WhatsApp notification to Nagpur Acres admin",
+          "enum": ["pending", "sent", "user_whatsapp", "not_configured", "failed"]
+        },
+        "whatsappMessageId": {
+          "type": "string",
+          "description": "Meta Graph API message ID if delivered",
+          "maxLength": 128
+        },
+        "whatsappError": {
+          "type": "string",
+          "description": "Error detail if WhatsApp API call failed or was unconfigured",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO creation timestamp",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO update timestamp",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "id",
+        "propertyId",
+        "propertyCode",
+        "ownerName",
+        "ownerMobile",
+        "whatsappStatus",
+        "createdAt"
+      ]
+    },
+    "CustomerLead": {
+      "title": "CustomerLead",
+      "description": "Private site visit or contact enquiry lead submitted by visitors",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "mobileNumber": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 256 },
+        "propertyId": { "type": "string", "maxLength": 64 },
+        "propertyName": { "type": "string", "maxLength": 256 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "source": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["new", "contacted", "closed"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "customerName", "mobileNumber", "propertyName", "message", "source", "status", "createdAt"]
     }
   },
   "firestore": {
-    "/postedProperties/{propertyId}": {
-      "schema": "PostedProperty",
-      "description": "Publicly posted plot and agricultural land listings (no seller contact PII stored)"
-    },
     "/users/{userId}": {
       "schema": "UserProfile",
       "description": "Stores user profile data, accessible only by the owner or administrator"
@@ -241,6 +404,22 @@
     "/bookVisits/{visitId}": {
       "schema": "BookVisit",
       "description": "Site visit appointment bookings submitted by verified users"
+    },
+    "/submittedProperties/{propertyId}": {
+      "schema": "SubmittedProperty",
+      "description": "Publicly listed user-submitted properties (contains zero owner PII)"
+    },
+    "/submittedProperties/{propertyId}/images/{imageId}": {
+      "schema": "SubmittedPropertyImage",
+      "description": "Subcollection storing compressed property images for a submitted property"
+    },
+    "/submittedPropertyOwners/{propertyId}": {
+      "schema": "SubmittedPropertyOwner",
+      "description": "Strictly private owner contact details readable and editable only by verified admins"
+    },
+    "/customerLeads/{leadId}": {
+      "schema": "CustomerLead",
+      "description": "Site visit and contact enquiries readable only by verified admins"
     },
     "/test/{docId}": {
       "schema": {

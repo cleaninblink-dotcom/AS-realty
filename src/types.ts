@@ -1,124 +1,54 @@
-export type PropertyCategoryType =
-  | 'Flat'
-  | 'Duplex'
-  | 'Plot'
-  | 'Agricultural Land'
-  | 'Commercial';
-
-export type PropertyAvailability =
-  | 'Available'
-  | 'Urgent Sale'
-  | 'Under Discussion'
-  | 'Sold Out'
-  | 'Hidden';
-
-export type LeadStatus = 'New' | 'Contacted' | 'Converted' | 'Closed';
-
 export interface Property {
   id: number | string;
-  propertyNumber: string; // '01', '02', '03', '04', '05', '06', '07'
+  propertyNumber: string; // '01', '02', ... or 'NA-AG-1042'
+  propertyCode?: string;
+  slug?: string;
+  isUserSubmitted?: boolean;
   category?: 'residential' | 'agricultural';
-  propertyType?: PropertyCategoryType;
-  name: string; // 'Property 01', etc.
-  title: string; // alias for name
+  name: string;
+  title: string;
   subtitle?: string;
-  status: 'Available' | 'Urgent Sale' | 'Under Discussion' | 'Sold' | 'Sold Out' | 'Hidden';
-  ratePerAcre: string; // e.g. '₹25 L / Acre', '₹22 L / Acre', etc.
+  status: 'Available' | 'Urgent Sale' | 'Under Discussion' | 'Sold' | 'Sold Out';
+  ratePerAcre: string;
   rateValue?: number;
-  totalLand: string; // '70 Acres', '6.60 Acres', etc.
+  totalLand: string;
   acresValue?: number;
-  areaDisplay: string; // '70 Acres', '6.60 Acres', etc.
-  totalPrice: string; // e.g. '₹17.50 Crore'
-  totalPriceShort: string; // '₹17.50 Cr'
-  location: string; // e.g. 'Juna Pani', '35 km from Zero Mile'
-  googleMapsUrl?: string;
+  areaDisplay: string;
+  totalPrice: string;
+  totalPriceShort: string;
+  location: string;
   distanceKm?: number;
-  zeroMileDistance?: string; // '35 km', '58 km', etc.
-  roadAccess?: string; // 'Tar road touch', 'Cement road touch', 'Highway touch', '6.5 metres', etc.
-  waterSource?: string; // 'Yes' | 'No' | 'Nearby'
-  facing?: string; // e.g. 'North'
-  dimensions?: string; // e.g. 'Approximately 50 × 72 ft.'
-  suitableFor?: string; // e.g. 'Independent bungalow'
-  type: string; // 'Agricultural Land', 'Residential Plot', etc.
+  zeroMileDistance?: string;
+  roadAccess?: string;
+  waterSource?: string;
+  facing?: string;
+  dimensions?: string;
+  suitableFor?: string;
+  type: string;
   specialFeature?: string;
   price: string;
-  price_value: number; // numeric value in Rupees for sorting
+  price_value: number;
   imageUrl: string;
-  heroImage: string; // alias for imageUrl
+  heroImage: string;
   gallery?: string[];
   features?: string[];
   amenities?: string[];
   sqft?: number;
-  bedrooms?: number;
   bathrooms?: number;
   reraId?: string;
   possession?: string;
   description?: string;
   isFeatured?: boolean;
-  bhk: string; // e.g. '5 Acres', '6.67 Acres', etc.
+  bhk: string;
   locality?: string;
   city?: string;
   createdAt?: string;
-  updatedAt?: string;
-  isFromFirestore?: boolean;
-}
-
-export interface FirestoreProperty {
-  id: string;
-  propertyNumber?: string;
-  title: string;
-  name?: string;
-  subtitle?: string;
-  propertyType: PropertyCategoryType;
-  category: 'agricultural' | 'residential';
-  type?: string;
-  price: string;
-  ratePerAcre?: string;
-  totalPrice?: string;
-  totalPriceShort?: string;
-  priceValue: number;
-  location: string;
-  googleMapsUrl?: string;
-  description?: string;
-  area: string;
-  acresValue?: number;
-  sqft?: number;
-  bedrooms?: number;
-  bathrooms?: number;
-  roadAccess?: string;
-  waterSource?: string;
-  distanceKm?: number;
-  zeroMileDistance?: string;
-  facing?: string;
-  dimensions?: string;
-  suitableFor?: string;
-  specialFeature?: string;
-  features?: string[];
-  images?: string[];
-  featured: boolean;
-  availability: PropertyAvailability;
-  createdAt: string;
-  updatedAt?: string;
-}
-
-export interface FirestoreLead {
-  id: string;
-  customerName: string;
-  mobileNumber: string;
-  email?: string;
-  propertyId?: string;
-  propertyName: string;
-  message?: string;
-  enquiryDate: string;
-  status: LeadStatus;
-  source?: string;
-  updatedAt?: string;
 }
 
 export interface FilterState {
-  priceRange: string; // 'all' | 'under-50l' | '50l-1cr' | 'above-1cr'
-  feature: string; // 'all' | 'lake-touch' | 'highway-touch' | 'flexible' | 'agricultural'
-  distance: string; // 'all' | 'under-35' | '35-50' | 'above-50'
+  priceRange: string;
+  feature: string;
+  distance: string;
   searchQuery: string;
 }
 
@@ -130,4 +60,83 @@ export interface BookingFormData {
   timeSlot: string;
   visitType: 'Private Site Visit' | 'Virtual Video Walkthrough' | 'Office Consultation';
   notes?: string;
+}
+
+export type SubmittedPropertyType = 'agricultural' | 'residential';
+export type SubmittedPropertyStatus =
+  | 'Available'
+  | 'Urgent Sale'
+  | 'Under Discussion'
+  | 'Sold Out';
+
+export interface SubmittedPropertyRecord {
+  id: string;
+  propertyCode: string;
+  slug: string;
+  propertyType: SubmittedPropertyType;
+  categoryLabel: 'Agriculture Land' | 'Residential Plot';
+  location: string;
+  areaValue: number;
+  areaUnit: 'Acres' | 'Sq. Ft.';
+  areaDisplay: string;
+  totalPriceValue: number;
+  totalPriceDisplay: string;
+  description?: string;
+  thumbnailData: string;
+  imageCount: number;
+  published: boolean;
+  status: SubmittedPropertyStatus;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface SubmittedPropertyImageRecord {
+  id: string;
+  propertyId: string;
+  index: number;
+  imageData: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  createdAt: string;
+}
+
+export interface SubmittedPropertyOwnerRecord {
+  id: string;
+  propertyId: string;
+  propertyCode: string;
+  ownerName: string;
+  ownerMobile: string;
+  whatsappStatus: 'pending' | 'sent' | 'user_whatsapp' | 'not_configured' | 'failed';
+  whatsappMessageId?: string;
+  whatsappError?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface WhatsAppNotificationResult {
+  sent: boolean;
+  configured: boolean;
+  status: 'sent' | 'user_whatsapp' | 'not_configured' | 'failed';
+  messageId?: string;
+  error?: string;
+  listingUrl?: string;
+  whatsappUrl?: string;
+}
+
+export interface PreparedPropertyImage {
+  id: string;
+  fileName: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  imageData: string;
+  thumbnailData: string;
+}
+
+export interface PostPropertyFormInput {
+  propertyType: SubmittedPropertyType;
+  images: PreparedPropertyImage[];
+  location: string;
+  areaValue: number;
+  totalPriceValue: number;
+  description?: string;
+  ownerName: string;
+  ownerMobile: string;
 }

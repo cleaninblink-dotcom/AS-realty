@@ -5,19 +5,15 @@ import { ShieldCheck, MessageSquare, ArrowUp, Instagram, Linkedin, Youtube } fro
 interface FooterProps {
   onScrollToSection: (sectionId: string) => void;
   onOpenBooking: () => void;
-  onNavigate?: (path: string) => void;
-  isAdmin?: boolean;
-  onAdminSignIn?: () => void;
-  onAdminSignOut?: () => void;
+  onOpenPostProperty?: () => void;
+  onOpenAdmin?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   onScrollToSection,
   onOpenBooking,
-  onNavigate,
-  isAdmin = false,
-  onAdminSignIn,
-  onAdminSignOut,
+  onOpenPostProperty,
+  onOpenAdmin,
 }) => {
   const [logoError, setLogoError] = React.useState(false);
 
@@ -187,6 +183,17 @@ export const Footer: React.FC<FooterProps> = ({
                 Schedule Private Consultation
               </button>
             </li>
+            {onOpenPostProperty && (
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenPostProperty}
+                  className="hover:text-[#E6C687] text-[#E6C687] font-semibold transition-colors text-left cursor-pointer"
+                >
+                  Post Your Property
+                </button>
+              </li>
+            )}
           </ul>
         </div>
 
@@ -254,33 +261,14 @@ export const Footer: React.FC<FooterProps> = ({
             <span>© {new Date().getFullYear()} Nagpur Acres. All Rights Reserved.</span>
             <div className="flex items-center gap-4">
               <span>Crafted for Discerning Connoisseurs of Architecture.</span>
-              {onNavigate && (
+              {onOpenAdmin && (
                 <button
                   type="button"
-                  onClick={() => onNavigate('/admin')}
+                  onClick={onOpenAdmin}
                   className="text-slate-400 hover:text-[#E6C687] underline underline-offset-2 transition-colors cursor-pointer"
                 >
-                  Admin Portal
+                  Admin
                 </button>
-              )}
-              {isAdmin && onAdminSignOut ? (
-                <button
-                  type="button"
-                  onClick={onAdminSignOut}
-                  className="text-[#E6C687] hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
-                >
-                  Owner Sign Out
-                </button>
-              ) : (
-                onAdminSignIn && (
-                  <button
-                    type="button"
-                    onClick={onAdminSignIn}
-                    className="text-slate-400 hover:text-[#E6C687] underline underline-offset-2 transition-colors cursor-pointer"
-                  >
-                    Owner Login
-                  </button>
-                )
               )}
             </div>
           </div>

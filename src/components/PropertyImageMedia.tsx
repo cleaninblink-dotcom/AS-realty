@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ImagePlus, Upload, Trash2, Loader2 } from 'lucide-react';
-import { compressImageForUpload } from '../lib/image-storage';
+import React, { useState, useEffect } from 'react';
+import { Trees, Home, Trash2 } from 'lucide-react';
 
 interface PropertyImageMediaProps {
   src?: string;
@@ -20,14 +19,9 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
   size = 'card',
   themeVariant = 'agricultural',
   isSaving = false,
-  onUploadImage,
   onRemoveImage,
 }) => {
   const [hasError, setHasError] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isResidential = themeVariant === 'residential';
   const trimmedSrc = (src || '').trim();
@@ -35,90 +29,19 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
 
   useEffect(() => {
     setHasError(false);
-    setUploadError(null);
   }, [trimmedSrc]);
-
-  const processSelectedFile = async (file: File) => {
-    if (!onUploadImage) return;
-    setUploadError(null);
-    setIsProcessing(true);
-    try {
-      const dataUrl = await compressImageForUpload(file);
-      setHasError(false);
-      await onUploadImage(dataUrl, file.name);
-    } catch (err) {
-      setUploadError(
-        err instanceof Error ? err.message : 'Unable to upload this image. Please try another photo.'
-      );
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleUploadClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    e.stopPropagation();
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    await processSelectedFile(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!onUploadImage || !showUploadBox) return;
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-  };
-
-  const handleDrop = async (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-    if (!onUploadImage || !showUploadBox) return;
-    const file = e.dataTransfer.files?.[0];
-    if (!file) return;
-    await processSelectedFile(file);
-  };
 
   const handleRemoveClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!onRemoveImage) return;
-    setUploadError(null);
     await onRemoveImage();
   };
 
-  const busy = isProcessing || isSaving;
-  const showUploadBox = isMissing || hasError;
+  const showPlaceholder = isMissing || hasError;
 
   return (
-    <div
-      className="relative w-full h-full"
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-    >
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        onClick={(e) => e.stopPropagation()}
-        onChange={handleFileChange}
-        className="hidden"
-        aria-label={`Upload image for ${alt}`}
-      />
-
-      {!showUploadBox ? (
+    <div className="relative w-full h-full">
+      {!showPlaceholder ? (
         <>
           <img
             src={trimmedSrc}
@@ -140,7 +63,7 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
               <button
                 type="button"
                 onClick={handleRemoveClick}
-                disabled={busy}
+                disabled={isSaving}
                 className="p-1.5 rounded-lg bg-black/65 hover:bg-red-600/90 text-white backdrop-blur-md border border-white/20 shadow-md transition-all cursor-pointer disabled:opacity-60"
                 title="Remove property image"
                 aria-label="Remove property image"
@@ -152,81 +75,35 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
         </>
       ) : (
         <div
-          onClick={handleUploadClick}
-          className={`w-full h-full flex flex-col items-center justify-center p-4 sm:p-5 text-center border-b select-none transition-colors ${
-            onUploadImage ? 'cursor-pointer' : ''
-          } ${
-            isDragging
-              ? isResidential
-                ? 'bg-blue-100/90 border-blue-400'
-                : 'bg-emerald-100/80 border-emerald-500'
-              : isResidential
-                ? 'bg-gradient-to-br from-[#EEF5FF] via-[#F4F8FF] to-[#E6F0FD] border-blue-100 hover:from-[#E5F0FF] hover:to-[#DCEAFE]'
-                : 'bg-gradient-to-br from-[#F4F7F5] via-[#EDF2EE] to-[#E5ECE7] border-slate-200/80 hover:from-[#EBF2ED] hover:to-[#E0EAE3]'
+          className={`w-full h-full flex flex-col items-center justify-center p-5 text-center border-b select-none ${
+            isResidential
+              ? 'bg-gradient-to-br from-[#0B2545] via-[#133C6D] to-[#1D4ED8] border-blue-200/40'
+              : 'bg-gradient-to-br from-[#072618] via-[#0D3823] to-[#14532D] border-emerald-900/30'
           }`}
         >
           <div
-            className={`w-full h-full rounded-xl border-2 border-dashed flex flex-col items-center justify-center px-3 py-3 transition-colors ${
-              isDragging
-                ? isResidential
-                  ? 'border-[#2563EB] bg-white/70'
-                  : 'border-[#0D3823] bg-white/70'
-                : isResidential
-                  ? 'border-blue-300/80 bg-white/45'
-                  : 'border-[#0D3823]/25 bg-white/45'
+            className={`w-12 h-12 rounded-2xl border flex items-center justify-center mb-2.5 shadow-sm ${
+              isResidential
+                ? 'bg-white/10 border-[#93C5FD]/40 text-[#93C5FD]'
+                : 'bg-white/10 border-[#C5A059]/45 text-[#E6C687]'
             }`}
           >
-            <div
-              className={`w-11 h-11 rounded-2xl bg-white border shadow-xs flex items-center justify-center mb-2 ${
-                isResidential
-                  ? 'border-blue-200 text-[#1D4ED8]'
-                  : 'border-slate-200 text-[#0D3823]'
-              }`}
-            >
-              {busy ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <ImagePlus className="w-5 h-5" />
-              )}
-            </div>
-
-            <p
-              className={`text-xs sm:text-sm font-bold ${
-                isResidential ? 'text-[#0B2545]' : 'text-[#0D3823]'
-              }`}
-            >
-              {busy
-                ? 'Uploading property photo...'
-                : isDragging
-                  ? 'Drop image here to upload'
-                  : 'Upload Property Photo'}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5 max-w-[230px]">
-              Click or drag &amp; drop a photo to display on this listing
-            </p>
-
-            {uploadError && (
-              <p className="text-[11px] font-semibold text-red-600 mt-1.5 max-w-[240px]">
-                {uploadError}
-              </p>
-            )}
-
-            {onUploadImage && (
-              <button
-                type="button"
-                onClick={handleUploadClick}
-                disabled={busy}
-                className={`relative z-20 mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-60 ${
-                  isResidential
-                    ? 'bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] hover:from-[#1E40AF] hover:to-[#1D4ED8] text-white'
-                    : 'bg-[#0D3823] hover:bg-[#072618] text-[#E6C687]'
-                }`}
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>{busy ? 'Uploading...' : 'Upload Image'}</span>
-              </button>
-            )}
+            {isResidential ? <Home className="w-6 h-6" /> : <Trees className="w-6 h-6" />}
           </div>
+          <span
+            className={`font-cinzel text-xs sm:text-sm font-bold tracking-[0.2em] uppercase ${
+              isResidential ? 'text-white' : 'text-[#E6C687]'
+            }`}
+          >
+            Nagpur Acres
+          </span>
+          <span
+            className={`text-[11px] font-medium mt-1 ${
+              isResidential ? 'text-blue-200' : 'text-emerald-200/85'
+            }`}
+          >
+            {isResidential ? 'Verified Residential Plot' : 'Verified Agricultural Land'}
+          </span>
         </div>
       )}
 
@@ -234,7 +111,7 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
         <div
           aria-label="Sold Out"
           className={`absolute inset-0 flex items-center justify-center pointer-events-none z-10 ${
-            showUploadBox ? 'bg-black/10' : 'bg-black/30'
+            showPlaceholder ? 'bg-black/20' : 'bg-black/30'
           }`}
         >
           <div
@@ -242,8 +119,6 @@ export const PropertyImageMedia: React.FC<PropertyImageMediaProps> = ({
               size === 'modal'
                 ? 'px-8 py-2.5 text-xl sm:text-3xl tracking-[0.24em]'
                 : 'px-5 py-1.5 text-base sm:text-lg tracking-[0.22em]'
-            } ${
-              showUploadBox ? 'self-start mt-3' : ''
             } rounded-lg border-[3px] border-red-600 bg-red-700/90 text-white font-cinzel font-extrabold uppercase shadow-2xl -rotate-12 select-none ring-2 ring-white/40`}
           >
             SOLD OUT

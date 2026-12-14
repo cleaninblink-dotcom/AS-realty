@@ -7,9 +7,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Minimal Global Helper Functions
+    // Global Helper Functions
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isAdmin() {
@@ -22,54 +26,18 @@ service cloud.firestore {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // Health check endpoint for connection verification
-    match /test/{docId} {
-      allow read: if isValidId(docId);
-      allow write: if false;
+    function incoming() {
+      return request.resource.data;
     }
 
-    // Posted Properties Collection: /postedProperties/{propertyId}
-    // Public visitors can read and post new properties (strictly NO PII/contact number allowed);
-    // Only verified admin can update or delete.
-    match /postedProperties/{propertyId} {
-      function isValidPostedProperty(data) {
-        return data.keys().hasAll([
-            'id', 'category', 'propertyType', 'location', 'price', 'priceValue', 'imageData', 'createdAt'
-          ]) &&
-          data.keys().hasOnly([
-            'id', 'category', 'propertyType', 'location', 'price', 'priceValue',
-            'area', 'acresValue', 'sqft', 'imageData', 'createdAt'
-          ]) &&
-          data.id is string && data.id == propertyId && data.id.size() > 0 && data.id.size() <= 128 &&
-          data.category in ['residential', 'agricultural'] &&
-          data.propertyType in ['Residential Plot', 'Agricultural Land'] &&
-          data.location is string && data.location.size() >= 2 && data.location.size() <= 256 &&
-          data.price is string && data.price.size() >= 1 && data.price.size() <= 128 &&
-          data.priceValue is number && data.priceValue >= 0 &&
-          (!('area' in data) || (data.area is string && data.area.size() <= 128)) &&
-          (!('acresValue' in data) || (data.acresValue is number && data.acresValue >= 0)) &&
-          (!('sqft' in data) || (data.sqft is number && data.sqft >= 0)) &&
-          data.imageData is string && data.imageData.size() >= 22 && data.imageData.size() <= 450000 &&
-          data.imageData.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$') &&
-          data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
-      }
+    function existing() {
+      return resource.data;
+    }
 
-      allow get: if isValidId(propertyId);
-      allow list: if request.query.limit != null && request.query.limit <= 100;
-
-      allow create: if isValidId(propertyId) &&
-        isValidPostedProperty(request.resource.data);
-
-      allow update: if isAdmin() &&
-        isValidId(propertyId) &&
-        isValidPostedProperty(request.resource.data) &&
-        request.resource.data.id == resource.data.id &&
-        request.resource.data.createdAt == resource.data.createdAt &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'category', 'propertyType', 'location', 'price', 'priceValue', 'area', 'acresValue', 'sqft', 'imageData'
-        ]);
-
-      allow delete: if isAdmin() && isValidId(propertyId);
+    // Health check endpoint for connection verification
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list, write: if false;
     }
 
     // Users Collection
@@ -87,44 +55,47 @@ service cloud.firestore {
           (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
       }
 
-      allow get: if isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
       allow list: if isAdmin();
 
       allow create: if isValidId(userId) &&
-        isSignedIn() && request.auth.token.email_verified == true &&
+        isVerifiedUser() &&
         request.auth.uid == userId &&
-        isValidUserProfile(request.resource.data) &&
-        request.resource.data.role == 'user';
+        isValidUserProfile(incoming()) &&
+        incoming().role == 'user';
 
       allow update: if isValidId(userId) &&
         isSignedIn() &&
         (
           (request.auth.uid == userId &&
-           isValidUserProfile(request.resource.data) &&
-           request.resource.data.id == resource.data.id &&
-           request.resource.data.role == resource.data.role &&
-           request.resource.data.createdAt == resource.data.createdAt &&
-           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'phone', 'updatedAt'])) ||
+           isValidUserProfile(incoming()) &&
+           incoming().id == existing().id &&
+           incoming().role == existing().role &&
+           incoming().createdAt == existing().createdAt &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'phone', 'updatedAt'])) ||
           isAdmin()
         );
 
-      allow delete: if isAdmin();
+      allow delete: if isValidId(userId) && isAdmin();
 
       // User Favorites Subcollection: /users/{userId}/favorites/{propertyId}
       match /favorites/{propertyId} {
-        allow get: if isValidId(propertyId) && (request.auth.uid == userId || isAdmin());
-        allow list: if request.auth.uid == userId || isAdmin();
+        allow get: if isValidId(propertyId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin()) &&
+          (request.query.limit == null || request.query.limit <= 100);
 
         allow create: if isValidId(propertyId) &&
+          isVerifiedUser() &&
           request.auth.uid == userId &&
-          request.resource.data.keys().hasAll(['id', 'userId', 'propertyName', 'savedAt']) &&
-          request.resource.data.keys().hasOnly(['id', 'userId', 'propertyName', 'propertyPrice', 'propertyLocation', 'propertyImage', 'savedAt']) &&
-          request.resource.data.id is string && request.resource.data.id.size() <= 128 &&
-          request.resource.data.userId == request.auth.uid &&
-          request.resource.data.propertyName is string && request.resource.data.propertyName.size() <= 256 &&
-          request.resource.data.savedAt is string && request.resource.data.savedAt.size() <= 64;
+          incoming().keys().hasAll(['id', 'userId', 'propertyName', 'savedAt']) &&
+          incoming().keys().hasOnly(['id', 'userId', 'propertyName', 'propertyPrice', 'propertyLocation', 'propertyImage', 'savedAt']) &&
+          incoming().id is string && incoming().id.size() <= 128 &&
+          incoming().userId == request.auth.uid &&
+          incoming().propertyName is string && incoming().propertyName.size() <= 256 &&
+          incoming().savedAt is string && incoming().savedAt.size() <= 64;
 
-        allow delete: if isValidId(propertyId) && (request.auth.uid == userId || isAdmin());
+        allow update: if false;
+        allow delete: if isValidId(propertyId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
       }
     }
 
@@ -148,38 +119,199 @@ service cloud.firestore {
           (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
       }
 
-      allow get: if isValidId(visitId) && (
-        (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin()
+      allow get: if isValidId(visitId) && isSignedIn() && (
+        resource.data.userId == request.auth.uid || isAdmin()
       );
 
       allow list: if isSignedIn() && (
         resource.data.userId == request.auth.uid || isAdmin()
-      );
+      ) && (request.query.limit == null || request.query.limit <= 100);
 
       allow create: if isValidId(visitId) &&
-        isSignedIn() && request.auth.token.email_verified == true &&
-        isValidVisit(request.resource.data) &&
-        request.resource.data.userId == request.auth.uid &&
-        request.resource.data.status == 'pending';
+        isVerifiedUser() &&
+        isValidVisit(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending';
 
       allow update: if isValidId(visitId) &&
         isSignedIn() &&
-        isValidVisit(request.resource.data) &&
+        isValidVisit(incoming()) &&
         (
           isAdmin() ||
           (
-            resource.data.userId == request.auth.uid &&
-            resource.data.status != 'completed' &&
-            resource.data.status != 'cancelled' &&
-            request.resource.data.userId == resource.data.userId &&
-            request.resource.data.id == resource.data.id &&
-            request.resource.data.createdAt == resource.data.createdAt &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notes', 'status', 'visitDate', 'visitTime', 'updatedAt']) &&
-            (request.resource.data.status == resource.data.status || request.resource.data.status == 'cancelled')
+            existing().userId == request.auth.uid &&
+            existing().status != 'completed' &&
+            existing().status != 'cancelled' &&
+            incoming().userId == existing().userId &&
+            incoming().id == existing().id &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'status', 'visitDate', 'visitTime', 'updatedAt']) &&
+            (incoming().status == existing().status || incoming().status == 'cancelled')
           )
         );
 
       allow delete: if isValidId(visitId) && isAdmin();
+    }
+
+    // Publicly Listed Submitted Properties (Strictly Non-PII)
+    match /submittedProperties/{propertyId} {
+      function isValidSubmittedProperty(data) {
+        return data.keys().hasAll([
+            'id', 'propertyCode', 'slug', 'propertyType', 'categoryLabel',
+            'location', 'areaValue', 'areaUnit', 'areaDisplay',
+            'totalPriceValue', 'totalPriceDisplay', 'thumbnailData',
+            'imageCount', 'published', 'status', 'createdAt'
+          ]) &&
+          data.keys().hasOnly([
+            'id', 'propertyCode', 'slug', 'propertyType', 'categoryLabel',
+            'location', 'areaValue', 'areaUnit', 'areaDisplay',
+            'totalPriceValue', 'totalPriceDisplay', 'description',
+            'thumbnailData', 'imageCount', 'published', 'status',
+            'createdAt', 'updatedAt'
+          ]) &&
+          data.id is string && data.id.size() > 0 && data.id.size() <= 64 &&
+          data.propertyCode is string && data.propertyCode.size() >= 4 && data.propertyCode.size() <= 32 &&
+          data.slug is string && data.slug.size() >= 4 && data.slug.size() <= 160 &&
+          data.propertyType in ['agricultural', 'residential'] &&
+          (
+            (data.propertyType == 'agricultural' &&
+              data.categoryLabel == 'Agriculture Land' &&
+              data.areaUnit == 'Acres') ||
+            (data.propertyType == 'residential' &&
+              data.categoryLabel == 'Residential Plot' &&
+              data.areaUnit == 'Sq. Ft.')
+          ) &&
+          data.location is string && data.location.size() >= 2 && data.location.size() <= 200 &&
+          data.areaValue is number && data.areaValue > 0 && data.areaValue <= 100000000 &&
+          data.areaDisplay is string && data.areaDisplay.size() >= 2 && data.areaDisplay.size() <= 64 &&
+          data.totalPriceValue is number && data.totalPriceValue > 0 && data.totalPriceValue <= 100000000000 &&
+          data.totalPriceDisplay is string && data.totalPriceDisplay.size() >= 2 && data.totalPriceDisplay.size() <= 64 &&
+          (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+          data.thumbnailData is string && data.thumbnailData.size() > 23 && data.thumbnailData.size() <= 220000 &&
+          (data.thumbnailData[0:23] == 'data:image/jpeg;base64,' || data.thumbnailData[0:22] == 'data:image/png;base64,' || data.thumbnailData[0:23] == 'data:image/webp;base64,') &&
+          data.imageCount is number && data.imageCount >= 1 && data.imageCount <= 8 &&
+          data.published is bool &&
+          data.status in ['Available', 'Urgent Sale', 'Under Discussion', 'Sold Out'] &&
+          data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64 &&
+          (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+      }
+
+      allow get: if isValidId(propertyId) && (resource.data.published == true || isAdmin());
+      allow list: if isAdmin() || (
+        request.query.limit != null &&
+        request.query.limit <= 100 &&
+        resource.data.published == true
+      );
+
+      allow create: if isValidId(propertyId) &&
+        isValidSubmittedProperty(incoming()) &&
+        incoming().id == propertyId &&
+        incoming().published == true &&
+        incoming().status == 'Available';
+
+      allow update: if isValidId(propertyId) &&
+        isAdmin() &&
+        isValidSubmittedProperty(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(propertyId) && isAdmin();
+
+      // Uploaded Images Subcollection: /submittedProperties/{propertyId}/images/{imageId}
+      match /images/{imageId} {
+        function isValidSubmittedPropertyImage(data) {
+          return data.keys().hasAll(['id', 'propertyId', 'index', 'imageData', 'mimeType', 'createdAt']) &&
+            data.keys().hasOnly(['id', 'propertyId', 'index', 'imageData', 'mimeType', 'createdAt']) &&
+            data.id is string && data.id.size() > 0 && data.id.size() <= 16 &&
+            data.propertyId is string && data.propertyId == propertyId &&
+            data.index is number && data.index >= 0 && data.index <= 7 &&
+            data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+            data.imageData is string && data.imageData.size() > 23 && data.imageData.size() <= 450000 &&
+            (data.imageData[0:23] == 'data:image/jpeg;base64,' || data.imageData[0:22] == 'data:image/png;base64,' || data.imageData[0:23] == 'data:image/webp;base64,') &&
+            data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
+        }
+
+        allow get: if isValidId(propertyId) && isValidId(imageId) &&
+          exists(/databases/$(database)/documents/submittedProperties/$(propertyId)) &&
+          (get(/databases/$(database)/documents/submittedProperties/$(propertyId)).data.published == true || isAdmin());
+
+        allow list: if isValidId(propertyId) &&
+          request.query.limit != null && request.query.limit <= 10 &&
+          exists(/databases/$(database)/documents/submittedProperties/$(propertyId)) &&
+          (get(/databases/$(database)/documents/submittedProperties/$(propertyId)).data.published == true || isAdmin());
+
+        allow create: if isValidId(propertyId) && isValidId(imageId) &&
+          exists(/databases/$(database)/documents/submittedProperties/$(propertyId)) &&
+          isValidSubmittedPropertyImage(incoming()) &&
+          incoming().id == imageId &&
+          incoming().propertyId == propertyId;
+
+        allow update: if isValidId(propertyId) && isValidId(imageId) &&
+          isAdmin() &&
+          isValidSubmittedPropertyImage(incoming());
+
+        allow delete: if isValidId(propertyId) && isValidId(imageId) && isAdmin();
+      }
+    }
+
+    // Strictly Private Owner Contact Details (Admin-only Read/List/Update/Delete)
+    match /submittedPropertyOwners/{propertyId} {
+      function isValidSubmittedPropertyOwner(data) {
+        return data.keys().hasAll(['id', 'propertyId', 'propertyCode', 'ownerName', 'ownerMobile', 'whatsappStatus', 'createdAt']) &&
+          data.keys().hasOnly(['id', 'propertyId', 'propertyCode', 'ownerName', 'ownerMobile', 'whatsappStatus', 'whatsappMessageId', 'whatsappError', 'createdAt', 'updatedAt']) &&
+          data.id is string && data.id.size() > 0 && data.id.size() <= 64 &&
+          data.propertyId is string && data.propertyId == propertyId &&
+          data.propertyCode is string && data.propertyCode.size() >= 4 && data.propertyCode.size() <= 32 &&
+          data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 120 &&
+          data.ownerMobile is string && data.ownerMobile.size() >= 10 && data.ownerMobile.size() <= 20 &&
+          data.whatsappStatus in ['pending', 'sent', 'user_whatsapp', 'not_configured', 'failed'] &&
+          (!('whatsappMessageId' in data) || (data.whatsappMessageId is string && data.whatsappMessageId.size() <= 128)) &&
+          (!('whatsappError' in data) || (data.whatsappError is string && data.whatsappError.size() <= 500)) &&
+          data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64 &&
+          (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+      }
+
+      allow get: if isValidId(propertyId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(propertyId) &&
+        exists(/databases/$(database)/documents/submittedProperties/$(propertyId)) &&
+        isValidSubmittedPropertyOwner(incoming()) &&
+        incoming().id == propertyId &&
+        incoming().propertyId == propertyId;
+
+      allow update: if isValidId(propertyId) &&
+        isAdmin() &&
+        isValidSubmittedPropertyOwner(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().propertyId == existing().propertyId &&
+        incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(propertyId) && isAdmin();
+    }
+
+    // Customer Leads (Site Visit & Contact Form Enquiries - Admin-only Read)
+    match /customerLeads/{leadId} {
+      function isValidCustomerLead(data) {
+        return data.keys().hasAll(['id', 'customerName', 'mobileNumber', 'propertyName', 'message', 'source', 'status', 'createdAt']) &&
+          data.keys().hasOnly(['id', 'customerName', 'mobileNumber', 'email', 'propertyId', 'propertyName', 'message', 'source', 'status', 'createdAt']) &&
+          data.id is string && data.id == leadId && data.id.size() <= 64 &&
+          data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+          data.mobileNumber is string && data.mobileNumber.size() >= 8 && data.mobileNumber.size() <= 32 &&
+          (!('email' in data) || (data.email is string && data.email.size() <= 256)) &&
+          (!('propertyId' in data) || (data.propertyId is string && data.propertyId.size() <= 64)) &&
+          data.propertyName is string && data.propertyName.size() > 0 && data.propertyName.size() <= 256 &&
+          data.message is string && data.message.size() <= 1000 &&
+          data.source is string && data.source.size() > 0 && data.source.size() <= 64 &&
+          data.status == 'new' &&
+          data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
+      }
+
+      allow get: if isValidId(leadId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(leadId) && isValidCustomerLead(incoming());
+      allow update: if isValidId(leadId) && isAdmin();
+      allow delete: if isValidId(leadId) && isAdmin();
     }
   }
 }

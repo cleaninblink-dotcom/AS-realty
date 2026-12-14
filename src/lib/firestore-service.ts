@@ -2,22 +2,25 @@ import {
   collection,
   doc,
   setDoc,
+  getDoc,
   getDocs,
   updateDoc,
   deleteDoc,
   query,
   where,
-  orderBy,
-  onSnapshot,
   limit,
+  onSnapshot,
+  writeBatch,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import {
   Property,
-  FirestoreProperty,
-  FirestoreLead,
-  LeadStatus,
-  PropertyAvailability,
+  PostPropertyFormInput,
+  SubmittedPropertyRecord,
+  SubmittedPropertyImageRecord,
+  SubmittedPropertyOwnerRecord,
+  SubmittedPropertyStatus,
+  WhatsAppNotificationResult,
 } from '../types';
 
 export interface FirestoreBookVisit {
@@ -258,447 +261,587 @@ export function subscribeUserFavorites(
   );
 }
 
-export interface FirestorePostedProperty {
-  id: string;
-  category: 'residential' | 'agricultural';
-  propertyType: 'Residential Plot' | 'Agricultural Land';
-  location: string;
-  price: string;
-  priceValue: number;
-  area?: string;
-  acresValue?: number;
-  sqft?: number;
-  imageData: string;
-  createdAt: string;
+export interface SubmittedPropertyResult {
+  record: SubmittedPropertyRecord;
+  property: Property;
+  listingUrl: string;
+  whatsappUrl: string;
+  whatsappResult: WhatsAppNotificationResult;
 }
 
-export interface CreatePostedPropertyInput {
-  id?: string;
-  category: 'residential' | 'agricultural';
-  location: string;
-  price: string;
-  area?: string;
-  imageData: string;
-}
-
-export function generatePostedPropertyId(): string {
-  return `post_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-}
-
-const POSTED_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
-const IMAGE_DATA_PATTERN = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-const MOBILE_PATTERN = /^[+]?[0-9\s-]{10,20}$/;
-
-/**
- * Validate seller contact number before sending to owner WhatsApp (never stored on website).
- */
-export function validateContactNumber(raw: string): { valid: boolean; cleaned: string; error?: string } {
-  const cleaned = raw.trim().replace(/\s+/g, ' ');
-  const digitsOnly = cleaned.replace(/\D/g, '');
-  if (!cleaned) {
-    return { valid: false, cleaned, error: 'Please enter your contact number.' };
+export function formatIndianCurrency(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return '₹0';
+  if (amount >= 10000000) {
+    const cr = (amount / 10000000).toFixed(2).replace(/\.?0+$/, '');
+    return `₹${cr} Crore`;
   }
-  if (digitsOnly.length < 10 || digitsOnly.length > 15 || !MOBILE_PATTERN.test(cleaned)) {
+  if (amount >= 100000) {
+    const lakh = (amount / 100000).toFixed(2).replace(/\.?0+$/, '');
+    return `₹${lakh} Lakh`;
+  }
+  return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+}
+
+export function formatShortIndianCurrency(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return '₹0';
+  if (amount >= 10000000) {
+    const cr = (amount / 10000000).toFixed(2).replace(/\.?0+$/, '');
+    return `₹${cr} Cr`;
+  }
+  if (amount >= 100000) {
+    const lakh = (amount / 100000).toFixed(2).replace(/\.?0+$/, '');
+    return `₹${lakh} L`;
+  }
+  return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+}
+
+export function formatAreaWithUnit(
+  areaValue: number,
+  propertyType: 'agricultural' | 'residential'
+): { areaUnit: 'Acres' | 'Sq. Ft.'; areaDisplay: string } {
+  if (propertyType === 'agricultural') {
+    const formatted = Number.isInteger(areaValue)
+      ? String(areaValue)
+      : areaValue.toFixed(2).replace(/\.?0+$/, '');
     return {
-      valid: false,
-      cleaned,
-      error: 'Please enter a valid 10-digit contact number (e.g. 9876543210).',
+      areaUnit: 'Acres',
+      areaDisplay: `${formatted} Acres`,
     };
   }
-  return { valid: true, cleaned };
+  return {
+    areaUnit: 'Sq. Ft.',
+    areaDisplay: `${Math.round(areaValue).toLocaleString('en-IN')} Sq. Ft.`,
+  };
+}
+
+export function validateIndianMobile(rawInput: string): string | null {
+  const digits = rawInput.replace(/\D/g, '');
+  let core = digits;
+  if (core.length === 12 && core.startsWith('91')) {
+    core = core.slice(2);
+  } else if (core.length === 11 && core.startsWith('0')) {
+    core = core.slice(1);
+  }
+  if (!/^[6-9]\d{9}$/.test(core)) {
+    return null;
+  }
+  return `+91 ${core.slice(0, 5)} ${core.slice(5)}`;
+}
+
+function slugifyText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+}
+
+export function getStaticPropertySlug(property: Property): string {
+  if (property.slug) return property.slug;
+  const prefix = slugifyText(property.propertyNumber || String(property.id));
+  const titlePart = slugifyText(property.name || property.title || 'property');
+  return `${prefix}-${titlePart}`;
+}
+
+export function buildPropertyListingUrl(slug: string): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}/property/${encodeURIComponent(slug)}`;
+  }
+  return `/property/${encodeURIComponent(slug)}`;
+}
+
+export function buildOwnerSubmissionWhatsAppUrl(params: {
+  ownerName: string;
+  ownerMobile: string;
+  propertyCode: string;
+  categoryLabel: string;
+  location: string;
+  areaDisplay: string;
+  totalPriceDisplay: string;
+  description?: string;
+  listingUrl: string;
+}): string {
+  const lines = [
+    '*New Property Posted on Nagpur Acres*',
+    '--------------------------------',
+    `*Owner Name:* ${params.ownerName}`,
+    `*Owner Mobile:* ${params.ownerMobile}`,
+    `*Property ID:* ${params.propertyCode}`,
+    `*Type:* ${params.categoryLabel}`,
+    `*Location:* ${params.location}`,
+    `*Area:* ${params.areaDisplay}`,
+    `*Total Price:* ${params.totalPriceDisplay}`,
+    params.description?.trim() ? `*Details:* ${params.description.trim()}` : null,
+    `*Property Link:* ${params.listingUrl}`,
+  ].filter(Boolean);
+
+  return `https://wa.me/918767782263?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export function submittedPropertyToPropertyCard(
+  record: SubmittedPropertyRecord,
+  galleryImages?: string[]
+): Property {
+  const isRes = record.propertyType === 'residential';
+  const primaryAreaShort = record.location.split(',')[0].trim() || record.location;
+  const perUnitValue =
+    record.areaValue > 0 ? Math.round(record.totalPriceValue / record.areaValue) : 0;
+  const ratePerUnitLabel = isRes
+    ? `${formatShortIndianCurrency(perUnitValue)} / Sq. Ft.`
+    : `${formatShortIndianCurrency(perUnitValue)} / Acre`;
+
+  const resolvedGallery =
+    galleryImages && galleryImages.length > 0 ? galleryImages : [record.thumbnailData];
+
+  return {
+    id: record.id,
+    propertyNumber: record.propertyCode,
+    propertyCode: record.propertyCode,
+    slug: record.slug,
+    isUserSubmitted: true,
+    category: record.propertyType,
+    name: `${record.categoryLabel} — ${primaryAreaShort}`,
+    title: `${record.categoryLabel} in ${record.location}`,
+    subtitle:
+      record.description?.trim() ||
+      `Direct owner-posted ${record.categoryLabel.toLowerCase()} in ${record.location} (${record.areaDisplay}).`,
+    status: record.status,
+    ratePerAcre: ratePerUnitLabel,
+    rateValue: perUnitValue,
+    totalLand: record.areaDisplay,
+    acresValue: isRes ? undefined : record.areaValue,
+    sqft: isRes ? Math.round(record.areaValue) : Math.round(record.areaValue * 43560),
+    areaDisplay: record.areaDisplay,
+    totalPrice: record.totalPriceDisplay,
+    totalPriceShort: formatShortIndianCurrency(record.totalPriceValue),
+    location: record.location,
+    type: record.categoryLabel,
+    specialFeature: `ID: ${record.propertyCode}`,
+    price: record.totalPriceDisplay,
+    price_value: record.totalPriceValue,
+    imageUrl: resolvedGallery[0] || record.thumbnailData,
+    heroImage: resolvedGallery[0] || record.thumbnailData,
+    gallery: resolvedGallery,
+    description:
+      record.description?.trim() ||
+      `${record.categoryLabel} available at ${record.location}. Total area: ${record.areaDisplay}. Total price: ${record.totalPriceDisplay}.`,
+    features: [
+      `Property ID: ${record.propertyCode}`,
+      `Category: ${record.categoryLabel}`,
+      `Area: ${record.areaDisplay}`,
+      `Total Price: ${record.totalPriceDisplay}`,
+    ],
+    bhk: record.areaDisplay,
+    createdAt: record.createdAt,
+  };
 }
 
 /**
- * Parse human-readable Indian price strings (e.g., "₹45 Lakh", "1.25 Cr", "7500000") into INR.
+ * Publishes a submitted property to Firestore (public non-PII listing + images),
+ * stores owner contact information in a strictly admin-only collection,
+ * prepares the direct user WhatsApp message link to +91 8767782263 with owner
+ * name, mobile number, and property listing URL, and also dispatches optional
+ * server WhatsApp Business Cloud API notification if configured.
  */
-export function parsePriceToRupees(priceText: string): number {
-  const text = priceText.toLowerCase().replace(/,/g, '').trim();
-  const numMatch = text.match(/(\d+(?:\.\d+)?)/);
-  if (!numMatch) return 0;
-  const base = parseFloat(numMatch[1]);
-  if (!Number.isFinite(base) || base < 0) return 0;
+export async function submitPublicProperty(
+  input: PostPropertyFormInput
+): Promise<SubmittedPropertyResult> {
+  const now = new Date().toISOString();
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  const uniqueStamp = Date.now().toString(36);
+  const prefix = input.propertyType === 'agricultural' ? 'NA-AG' : 'NA-PL';
+  const propertyCode = `${prefix}-${randomSuffix}`;
+  const propertyId = `prop_${uniqueStamp}_${randomSuffix}`;
+  const categoryLabel: 'Agriculture Land' | 'Residential Plot' =
+    input.propertyType === 'agricultural' ? 'Agriculture Land' : 'Residential Plot';
 
-  if (text.includes('crore') || /\bcr\b/.test(text) || /\d\s*cr/.test(text)) {
-    return Math.round(base * 10_000_000);
-  }
-  if (text.includes('lakh') || text.includes('lac') || /\d\s*l\b/.test(text)) {
-    return Math.round(base * 100_000);
-  }
-  if (text.includes('thousand') || /\d\s*k\b/.test(text)) {
-    return Math.round(base * 1_000);
-  }
-  return Math.round(base);
-}
+  const { areaUnit, areaDisplay } = formatAreaWithUnit(input.areaValue, input.propertyType);
+  const totalPriceDisplay = formatIndianCurrency(input.totalPriceValue);
 
-/**
- * Parse optional area text into numeric acresValue or sqft for filter compatibility.
- */
-function parseAreaNumbers(
-  areaText: string | undefined,
-  category: 'residential' | 'agricultural'
-): { area?: string; acresValue?: number; sqft?: number } {
-  const cleanArea = (areaText || '').trim().slice(0, 128);
-  if (!cleanArea) return {};
+  const locationSlug = slugifyText(input.location) || 'nagpur';
+  const catSlug = input.propertyType === 'agricultural' ? 'agriculture-land' : 'residential-plot';
+  const slug = `${catSlug}-${locationSlug}-${propertyCode.toLowerCase()}-${uniqueStamp.slice(-4)}`;
 
-  const numMatch = cleanArea.replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
-  const val = numMatch ? parseFloat(numMatch[1]) : undefined;
-  const lower = cleanArea.toLowerCase();
-
-  if (val !== undefined && Number.isFinite(val) && val >= 0) {
-    if (lower.includes('acre') || (category === 'agricultural' && !lower.includes('sq'))) {
-      return { area: cleanArea, acresValue: val };
-    }
-    return { area: cleanArea, sqft: Math.round(val) };
-  }
-
-  return { area: cleanArea };
-}
-
-/**
- * Publish a visitor-submitted property to Firestore `/postedProperties/{propertyId}`.
- * Strictly omits seller contact number (contact number is only routed to owner's WhatsApp).
- */
-export async function createPostedProperty(
-  input: CreatePostedPropertyInput
-): Promise<FirestorePostedProperty> {
-  const cleanLocation = input.location.trim().slice(0, 256);
-  if (cleanLocation.length < 2) {
-    throw new Error('Please enter a valid property location.');
-  }
-
-  const rawPrice = input.price.trim().slice(0, 128);
-  if (!rawPrice) {
-    throw new Error('Please enter the property price.');
-  }
-  const formattedPrice = rawPrice.startsWith('₹') ? rawPrice : `₹${rawPrice}`;
-
-  if (
-    typeof input.imageData !== 'string' ||
-    input.imageData.length < 22 ||
-    input.imageData.length > 450_000 ||
-    !IMAGE_DATA_PATTERN.test(input.imageData)
-  ) {
-    throw new Error('Please upload a valid property image (JPG, PNG, or WebP).');
-  }
-
-  const propertyId =
-    input.id && POSTED_ID_PATTERN.test(input.id.trim())
-      ? input.id.trim()
-      : generatePostedPropertyId();
-  if (!POSTED_ID_PATTERN.test(propertyId)) {
-    throw new Error('Failed to generate a valid property ID.');
-  }
-
-  const isResidential = input.category === 'residential';
-  const propertyType = isResidential ? 'Residential Plot' : 'Agricultural Land';
-  const priceValue = parsePriceToRupees(formattedPrice);
-  const areaParsed = parseAreaNumbers(input.area, input.category);
-
-  const record: FirestorePostedProperty = {
+  const coverImage = input.images[0];
+  const publicRecord: SubmittedPropertyRecord = {
     id: propertyId,
-    category: input.category,
-    propertyType,
-    location: cleanLocation,
-    price: formattedPrice,
-    priceValue,
-    ...(areaParsed.area ? { area: areaParsed.area } : {}),
-    ...(areaParsed.acresValue !== undefined ? { acresValue: areaParsed.acresValue } : {}),
-    ...(areaParsed.sqft !== undefined ? { sqft: areaParsed.sqft } : {}),
-    imageData: input.imageData,
-    createdAt: new Date().toISOString(),
+    propertyCode,
+    slug,
+    propertyType: input.propertyType,
+    categoryLabel,
+    location: input.location.trim().slice(0, 200),
+    areaValue: Number(input.areaValue),
+    areaUnit,
+    areaDisplay,
+    totalPriceValue: Number(input.totalPriceValue),
+    totalPriceDisplay,
+    ...(input.description?.trim()
+      ? { description: input.description.trim().slice(0, 2000) }
+      : {}),
+    thumbnailData: coverImage.thumbnailData,
+    imageCount: input.images.length,
+    published: true,
+    status: 'Available',
+    createdAt: now,
   };
 
-  const path = `postedProperties/${propertyId}`;
   try {
-    await setDoc(doc(db, 'postedProperties', propertyId), record);
-    return record;
+    // 1. Save public non-PII listing document first (auto-published)
+    await setDoc(doc(db, 'submittedProperties', propertyId), publicRecord);
+
+    // 2. Save uploaded images into subcollection (parent exists)
+    const batch = writeBatch(db);
+    input.images.forEach((img, idx) => {
+      const imageDoc: SubmittedPropertyImageRecord = {
+        id: String(idx),
+        propertyId,
+        index: idx,
+        imageData: img.imageData,
+        mimeType: img.mimeType,
+        createdAt: now,
+      };
+      batch.set(doc(db, 'submittedProperties', propertyId, 'images', String(idx)), imageDoc);
+    });
+    await batch.commit();
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
+    handleFirestoreError(error, OperationType.CREATE, `submittedProperties/${propertyId}`);
   }
+
+  const listingUrl = buildPropertyListingUrl(slug);
+  const whatsappUrl = buildOwnerSubmissionWhatsAppUrl({
+    ownerName: input.ownerName.trim(),
+    ownerMobile: input.ownerMobile.trim(),
+    propertyCode,
+    categoryLabel,
+    location: publicRecord.location,
+    areaDisplay: publicRecord.areaDisplay,
+    totalPriceDisplay: publicRecord.totalPriceDisplay,
+    description: publicRecord.description,
+    listingUrl,
+  });
+
+  // 3. Optional backend Cloud API notification (silent if unconfigured; user WhatsApp handles direct send)
+  let whatsappResult: WhatsAppNotificationResult = {
+    sent: false,
+    configured: false,
+    status: 'user_whatsapp',
+    listingUrl,
+    whatsappUrl,
+  };
+
+  try {
+    const response = await fetch('/api/whatsapp/notify-property', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        propertyId,
+        propertyCode,
+        slug,
+        categoryLabel,
+        location: publicRecord.location,
+        areaDisplay: publicRecord.areaDisplay,
+        totalPriceDisplay: publicRecord.totalPriceDisplay,
+        description: publicRecord.description || '',
+        ownerName: input.ownerName.trim(),
+        ownerMobile: input.ownerMobile.trim(),
+        imageCount: input.images.length,
+      }),
+    });
+    const payload = (await response.json().catch(() => null)) as WhatsAppNotificationResult | null;
+    if (payload && payload.sent) {
+      whatsappResult = {
+        sent: true,
+        configured: true,
+        status: 'sent',
+        messageId: payload.messageId,
+        listingUrl: payload.listingUrl || listingUrl,
+        whatsappUrl,
+      };
+    }
+  } catch {
+    // Non-blocking: user WhatsApp link remains ready
+  }
+
+  // 4. Store owner contact information strictly in admin-only collection
+  const ownerRecord: SubmittedPropertyOwnerRecord = {
+    id: propertyId,
+    propertyId,
+    propertyCode,
+    ownerName: input.ownerName.trim().slice(0, 120),
+    ownerMobile: input.ownerMobile.trim().slice(0, 20),
+    whatsappStatus: whatsappResult.sent ? 'sent' : 'user_whatsapp',
+    ...(whatsappResult.messageId ? { whatsappMessageId: whatsappResult.messageId.slice(0, 128) } : {}),
+    createdAt: now,
+  };
+
+  try {
+    await setDoc(doc(db, 'submittedPropertyOwners', propertyId), ownerRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `submittedPropertyOwners/${propertyId}`);
+  }
+
+  return {
+    record: publicRecord,
+    property: submittedPropertyToPropertyCard(
+      publicRecord,
+      input.images.map((i) => i.imageData)
+    ),
+    listingUrl,
+    whatsappUrl,
+    whatsappResult,
+  };
 }
 
-export const REMOVED_POSTED_PROPERTY_IDS = new Set<string>(['post_1797098584296_zhx9p']);
-
 /**
- * Permanently delete a visitor-posted property from Firestore (requires verified admin sign-in).
+ * Public real-time subscription to published submitted properties (zero PII)
  */
-export async function deletePostedProperty(propertyId: string): Promise<void> {
-  const path = `postedProperties/${propertyId}`;
-  try {
-    await deleteDoc(doc(db, 'postedProperties', propertyId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
-}
-
-/**
- * Subscribe in real time to all visitor-posted properties so they appear immediately on the site.
- */
-export function subscribePostedProperties(
-  onUpdate: (items: FirestorePostedProperty[]) => void,
+export function subscribePublishedSubmittedProperties(
+  onUpdate: (records: SubmittedPropertyRecord[]) => void,
   onError?: (error: Error) => void
 ): () => void {
-  const path = 'postedProperties';
-  const q = query(collection(db, path), limit(100));
+  const q = query(
+    collection(db, 'submittedProperties'),
+    where('published', '==', true),
+    limit(100)
+  );
 
   return onSnapshot(
     q,
     (snapshot) => {
-      const results: FirestorePostedProperty[] = [];
+      const items: SubmittedPropertyRecord[] = [];
       snapshot.forEach((docSnap) => {
-        const data = docSnap.data() as FirestorePostedProperty;
-        if (!REMOVED_POSTED_PROPERTY_IDS.has(data.id) && !REMOVED_POSTED_PROPERTY_IDS.has(docSnap.id)) {
-          results.push(data);
-        }
+        items.push(docSnap.data() as SubmittedPropertyRecord);
       });
-      results.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      onUpdate(results);
+      items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      onUpdate(items);
     },
     (error) => {
-      console.error('Subscription error on postedProperties:', error);
+      console.error('Error subscribing to published submittedProperties:', error);
       if (onError) onError(error);
-      try {
-        handleFirestoreError(error, OperationType.LIST, path);
-      } catch {
-        // logged
-      }
     }
   );
 }
 
 /**
- * Map a FirestorePostedProperty document to the existing Property card model.
- * Notice: No seller contact number is ever included or shown on the public website.
+ * Fetches full-resolution compressed images for a submitted property
  */
-export function mapPostedPropertyToProperty(
-  docData: FirestorePostedProperty,
-  index: number
-): Property {
-  const isRes = docData.category === 'residential';
-  const areaText = docData.area || 'Details on Request';
-  const displayNumber = `U${String(index + 1).padStart(2, '0')}`;
-
-  return {
-    id: docData.id,
-    propertyNumber: displayNumber,
-    category: docData.category,
-    name: `${docData.propertyType} — ${docData.location}`,
-    title: `${docData.propertyType} in ${docData.location}`,
-    subtitle: `Newly listed ${docData.propertyType.toLowerCase()} in ${docData.location}`,
-    status: 'Available',
-    ratePerAcre: docData.price,
-    totalLand: areaText,
-    acresValue: docData.acresValue,
-    areaDisplay: areaText,
-    totalPrice: docData.price,
-    totalPriceShort: docData.price,
-    location: docData.location,
-    type: docData.propertyType,
-    specialFeature: 'Owner Listed',
-    price: docData.price,
-    price_value: docData.priceValue,
-    imageUrl: docData.imageData,
-    heroImage: docData.imageData,
-    gallery: [docData.imageData],
-    features: [
-      `Property Type: ${docData.propertyType}`,
-      `Location: ${docData.location}`,
-      `Asking Price: ${docData.price}`,
-      ...(docData.area ? [`Area / Size: ${docData.area}`] : []),
-      'Enquire via Nagpur Acres Advisory Desk',
-    ],
-    sqft: docData.sqft,
-    description: `${docData.propertyType} located at ${docData.location}, listed at ${docData.price}${docData.area ? ` (${docData.area})` : ''}. Connect with Nagpur Acres for site inspection and owner coordination.`,
-    isFeatured: false,
-    bhk: areaText,
-    city: 'Nagpur',
-  };
-}
-
-export function isValidHttpsUrl(url: string): boolean {
+export async function fetchSubmittedPropertyImages(propertyId: string): Promise<string[]> {
   try {
-    const parsed = new URL(url.trim());
-    return parsed.protocol === 'https:';
-  } catch {
-    return false;
+    const q = query(
+      collection(db, 'submittedProperties', propertyId, 'images'),
+      limit(10)
+    );
+    const snapshot = await getDocs(q);
+    const rows: SubmittedPropertyImageRecord[] = [];
+    snapshot.forEach((docSnap) => {
+      rows.push(docSnap.data() as SubmittedPropertyImageRecord);
+    });
+    rows.sort((a, b) => a.index - b.index);
+    return rows.map((r) => r.imageData).filter(Boolean);
+  } catch (error) {
+    console.error('Error fetching property images:', error);
+    return [];
   }
 }
 
-export interface SubmitLeadInput {
+/**
+ * Fetches a single published submitted property by its SEO slug
+ */
+export async function fetchPublishedPropertyBySlug(slug: string): Promise<Property | null> {
+  try {
+    const q = query(
+      collection(db, 'submittedProperties'),
+      where('published', '==', true),
+      where('slug', '==', slug),
+      limit(1)
+    );
+    const snapshot = await getDocs(q);
+    if (snapshot.empty) return null;
+    const record = snapshot.docs[0].data() as SubmittedPropertyRecord;
+    const images = await fetchSubmittedPropertyImages(record.id);
+    return submittedPropertyToPropertyCard(record, images);
+  } catch (error) {
+    console.error('Error fetching property by slug:', error);
+    return null;
+  }
+}
+
+/**
+ * Admin subscription: all submitted properties (published + unpublished)
+ */
+export function subscribeAdminSubmittedProperties(
+  onUpdate: (records: SubmittedPropertyRecord[]) => void,
+  onError?: (error: Error) => void
+): () => void {
+  const q = query(collection(db, 'submittedProperties'), limit(100));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: SubmittedPropertyRecord[] = [];
+      snapshot.forEach((docSnap) => {
+        items.push(docSnap.data() as SubmittedPropertyRecord);
+      });
+      items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      onUpdate(items);
+    },
+    (error) => {
+      console.error('Admin submittedProperties error:', error);
+      if (onError) onError(error);
+    }
+  );
+}
+
+/**
+ * Admin subscription: strictly private owner PII records
+ */
+export function subscribeAdminSubmittedOwners(
+  onUpdate: (ownersMap: Record<string, SubmittedPropertyOwnerRecord>) => void,
+  onError?: (error: Error) => void
+): () => void {
+  const q = query(collection(db, 'submittedPropertyOwners'), limit(100));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const map: Record<string, SubmittedPropertyOwnerRecord> = {};
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data() as SubmittedPropertyOwnerRecord;
+        map[data.propertyId] = data;
+      });
+      onUpdate(map);
+    },
+    (error) => {
+      console.error('Admin submittedPropertyOwners error:', error);
+      if (onError) onError(error);
+    }
+  );
+}
+
+/**
+ * Admin edit: updates editable property fields while preserving invariant ID/timestamps
+ */
+export async function updateAdminSubmittedProperty(
+  propertyId: string,
+  updates: {
+    location: string;
+    areaValue: number;
+    totalPriceValue: number;
+    description?: string;
+    status: SubmittedPropertyStatus;
+    published: boolean;
+  }
+): Promise<void> {
+  const docRef = doc(db, 'submittedProperties', propertyId);
+  try {
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) {
+      throw new Error('Property record not found.');
+    }
+    const existing = snap.data() as SubmittedPropertyRecord;
+    const { areaUnit, areaDisplay } = formatAreaWithUnit(updates.areaValue, existing.propertyType);
+    const totalPriceDisplay = formatIndianCurrency(updates.totalPriceValue);
+
+    const nextDoc: SubmittedPropertyRecord = {
+      ...existing,
+      location: updates.location.trim().slice(0, 200),
+      areaValue: Number(updates.areaValue),
+      areaUnit,
+      areaDisplay,
+      totalPriceValue: Number(updates.totalPriceValue),
+      totalPriceDisplay,
+      status: updates.status,
+      published: updates.published,
+      updatedAt: new Date().toISOString(),
+    };
+    if (updates.description?.trim()) {
+      nextDoc.description = updates.description.trim().slice(0, 2000);
+    } else {
+      delete nextDoc.description;
+    }
+
+    await setDoc(docRef, nextDoc);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `submittedProperties/${propertyId}`);
+  }
+}
+
+export async function toggleAdminPropertyPublished(
+  propertyId: string,
+  published: boolean
+): Promise<void> {
+  const docRef = doc(db, 'submittedProperties', propertyId);
+  try {
+    await updateDoc(docRef, {
+      published,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `submittedProperties/${propertyId}`);
+  }
+}
+
+export async function deleteAdminSubmittedProperty(propertyId: string): Promise<void> {
+  try {
+    const imagesSnap = await getDocs(
+      query(collection(db, 'submittedProperties', propertyId, 'images'), limit(10))
+    );
+    const batch = writeBatch(db);
+    imagesSnap.forEach((imgDoc) => {
+      batch.delete(imgDoc.ref);
+    });
+    batch.delete(doc(db, 'submittedPropertyOwners', propertyId));
+    batch.delete(doc(db, 'submittedProperties', propertyId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `submittedProperties/${propertyId}`);
+  }
+}
+
+export interface SubmitCustomerLeadInput {
   customerName: string;
   mobileNumber: string;
   email?: string;
   propertyId?: string | number;
   propertyName: string;
-  message?: string;
-  source?: string;
+  message: string;
+  source: string;
   honeypot?: string;
 }
 
-export async function submitCustomerLead(input: SubmitLeadInput): Promise<FirestoreLead> {
+export async function submitCustomerLead(input: SubmitCustomerLeadInput): Promise<void> {
   if (input.honeypot && input.honeypot.trim().length > 0) {
-    throw new Error('Invalid submission.');
+    return;
   }
-  const cleanName = input.customerName.trim().slice(0, 128);
+
+  const cleanName = input.customerName.trim().slice(0, 120);
+  const cleanPhone = input.mobileNumber.trim().slice(0, 32);
   if (cleanName.length < 2) {
     throw new Error('Please enter your full name.');
   }
-  const phoneCheck = validateContactNumber(input.mobileNumber);
-  if (!phoneCheck.valid) {
-    throw new Error(phoneCheck.error || 'Please enter a valid mobile number.');
+  if (cleanPhone.replace(/\D/g, '').length < 8) {
+    throw new Error('Please enter a valid contact phone number.');
   }
 
-  const leadId = `lead_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  const record: FirestoreLead = {
+  const leadId = `lead_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const payload = {
     id: leadId,
     customerName: cleanName,
-    mobileNumber: phoneCheck.cleaned,
+    mobileNumber: cleanPhone,
     ...(input.email?.trim() ? { email: input.email.trim().slice(0, 256) } : {}),
-    ...(input.propertyId !== undefined ? { propertyId: String(input.propertyId) } : {}),
-    propertyName: input.propertyName.trim().slice(0, 256),
-    ...(input.message?.trim() ? { message: input.message.trim().slice(0, 1000) } : {}),
-    enquiryDate: new Date().toISOString(),
-    status: 'New',
-    ...(input.source ? { source: input.source } : {}),
+    ...(input.propertyId !== undefined && String(input.propertyId).trim()
+      ? { propertyId: String(input.propertyId).trim().slice(0, 64) }
+      : {}),
+    propertyName: (input.propertyName || 'General Inquiry').trim().slice(0, 256),
+    message: (input.message || 'Callback requested').trim().slice(0, 1000),
+    source: (input.source || 'Website').trim().slice(0, 64),
+    status: 'new',
+    createdAt: new Date().toISOString(),
   };
 
   try {
-    await setDoc(doc(db, 'leads', leadId), record);
-  } catch {
-    // Allow WhatsApp inquiry flow to complete even if leads collection rules are restricted
+    await setDoc(doc(db, 'customerLeads', leadId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `customerLeads/${leadId}`);
   }
-  return record;
 }
 
-export function subscribeAllPropertiesAdmin(
-  onUpdate: (items: FirestoreProperty[]) => void,
-  onError?: (error: Error) => void
-): () => void {
-  const q = query(collection(db, 'properties'), limit(100));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const results: FirestoreProperty[] = [];
-      snapshot.forEach((docSnap) => {
-        results.push(docSnap.data() as FirestoreProperty);
-      });
-      onUpdate(results);
-    },
-    (error) => {
-      if (onError) onError(error);
-    }
-  );
-}
-
-export function subscribeAllLeadsAdmin(
-  onUpdate: (items: FirestoreLead[]) => void,
-  onError?: (error: Error) => void
-): () => void {
-  const q = query(collection(db, 'leads'), limit(100));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const results: FirestoreLead[] = [];
-      snapshot.forEach((docSnap) => {
-        results.push(docSnap.data() as FirestoreLead);
-      });
-      onUpdate(results);
-    },
-    (error) => {
-      if (onError) onError(error);
-    }
-  );
-}
-
-export async function upsertFirestoreProperty(
-  input: Omit<FirestoreProperty, 'createdAt' | 'updatedAt'>,
-  existingCreatedAt?: string
-): Promise<FirestoreProperty> {
-  const now = new Date().toISOString();
-  const id = input.id || `prop_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  const record: FirestoreProperty = {
-    ...input,
-    id,
-    createdAt: existingCreatedAt || now,
-    updatedAt: now,
-  };
-  await setDoc(doc(db, 'properties', id), record);
-  return record;
-}
-
-export async function updateFirestorePropertyQuick(
-  propertyId: string,
-  updates: Partial<{ featured: boolean; availability: PropertyAvailability }>
-): Promise<void> {
-  await updateDoc(doc(db, 'properties', propertyId), {
-    ...updates,
-    updatedAt: new Date().toISOString(),
-  });
-}
-
-export async function deleteFirestoreProperty(propertyId: string): Promise<void> {
-  await deleteDoc(doc(db, 'properties', propertyId));
-}
-
-export async function importDefaultPropertiesToFirestore(
-  defaults: Property[]
-): Promise<{ imported: number; skipped: number }> {
-  const existing = await getDocs(query(collection(db, 'properties'), limit(100)));
-  const existingIds = new Set<string>();
-  existing.forEach((d) => existingIds.add(d.id));
-
-  let imported = 0;
-  let skipped = 0;
-  const now = new Date().toISOString();
-
-  for (const prop of defaults) {
-    const id = String(prop.id);
-    if (existingIds.has(id)) {
-      skipped += 1;
-      continue;
-    }
-    const record: FirestoreProperty = {
-      id,
-      propertyNumber: prop.propertyNumber,
-      title: prop.title,
-      name: prop.name,
-      subtitle: prop.subtitle,
-      propertyType: prop.propertyType || (prop.category === 'residential' ? 'Plot' : 'Agricultural Land'),
-      category: prop.category === 'residential' ? 'residential' : 'agricultural',
-      type: prop.type,
-      price: prop.price,
-      ratePerAcre: prop.ratePerAcre,
-      totalPrice: prop.totalPrice,
-      totalPriceShort: prop.totalPriceShort,
-      priceValue: prop.price_value,
-      location: prop.location,
-      description: prop.description,
-      area: prop.areaDisplay || prop.totalLand,
-      acresValue: prop.acresValue,
-      sqft: prop.sqft,
-      featured: Boolean(prop.isFeatured),
-      availability: prop.status === 'Sold' ? 'Sold Out' : prop.status,
-      createdAt: now,
-      updatedAt: now,
-    };
-    await setDoc(doc(db, 'properties', id), record);
-    imported += 1;
-  }
-
-  return { imported, skipped };
-}
-
-export async function updateFirestoreLeadStatus(
-  leadId: string,
-  status: LeadStatus
-): Promise<void> {
-  await updateDoc(doc(db, 'leads', leadId), {
-    status,
-    updatedAt: new Date().toISOString(),
-  });
-}
-
-export async function deleteFirestoreLead(leadId: string): Promise<void> {
-  await deleteDoc(doc(db, 'leads', leadId));
-}
 

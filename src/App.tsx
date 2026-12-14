@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Trees, Home } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -12,17 +12,17 @@ import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { BookVisitModal } from './components/BookVisitModal';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
-import { PostPropertySection } from './components/PostPropertySection';
+import { PostPropertyModal } from './components/PostPropertyModal';
+import { PropertyDetailPage } from './components/PropertyDetailPage';
+import { AdminDashboard } from './components/AdminDashboard';
 import { PROPERTIES } from './data/properties';
-import { Property } from './types';
+import { Property, SubmittedPropertyRecord } from './types';
 import {
-  subscribePostedProperties,
-  mapPostedPropertyToProperty,
-  deletePostedProperty,
-  REMOVED_POSTED_PROPERTY_IDS,
-  FirestorePostedProperty,
+  fetchPublishedPropertyBySlug,
+  getStaticPropertySlug,
+  submittedPropertyToPropertyCard,
+  subscribePublishedSubmittedProperties,
 } from './lib/firestore-service';
-import { useAuth } from './context/AuthContext';
 
 const CUSTOM_IMAGES_STORAGE_KEY = 'nagpur_acres_custom_property_images_v1';
 
@@ -37,8 +37,38 @@ function loadStoredCustomImages(): Record<string, string> {
   }
 }
 
+type RouteState =
+  | { view: 'home' }
+  | { view: 'admin' }
+  | { view: 'property'; slug: string };
+
+function parseLocationPath(pathname: string): RouteState {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  if (cleanPath === '/admin') {
+    return { view: 'admin' };
+  }
+  if (cleanPath.startsWith('/property/')) {
+    const slug = decodeURIComponent(cleanPath.slice('/property/'.length));
+    if (slug) {
+      return { view: 'property', slug };
+    }
+  }
+  return { view: 'home' };
+}
+
 export default function App() {
-  // Custom uploaded images for missing or failed property image URLs
+  const [route, setRoute] = useState<RouteState>(() =>
+    parseLocationPath(typeof window !== 'undefined' ? window.location.pathname : '/')
+  );
+
+  // Live submitted properties from Firestore (strictly public, zero PII)
+  const [submittedRecords, setSubmittedRecords] = useState<SubmittedPropertyRecord[]>([]);
+
+  // Direct slug lookup fallback when user lands directly on /property/:slug
+  const [directRouteProperty, setDirectRouteProperty] = useState<Property | null>(null);
+  const [directRouteLoading, setDirectRouteLoading] = useState(false);
+
+  // Custom uploaded images for missing or failed static property image URLs
   const [customImages, setCustomImages] = useState<Record<string, string>>(() =>
     loadStoredCustomImages()
   );
@@ -46,44 +76,40 @@ export default function App() {
   // Dynamic theme based on active property section ('agricultural' = Forest Green, 'residential' = Professional Blue)
   const [activeTheme, setActiveTheme] = useState<'agricultural' | 'residential'>('agricultural');
 
-  const { isAdmin, signInWithGoogle, signOut } = useAuth();
-
-  // Visitor-posted properties loaded live from Firestore (without seller contact numbers)
-  const [postedProperties, setPostedProperties] = useState<FirestorePostedProperty[]>([]);
-
   // Modal states
   const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [isPostPropertyOpen, setIsPostPropertyOpen] = useState(false);
   const [selectedPropertyForBooking, setSelectedPropertyForBooking] = useState<Property | null>(null);
   const [selectedPropertyIdForDetail, setSelectedPropertyIdForDetail] = useState<string | number | null>(null);
 
+  // Browser history navigation sync
   useEffect(() => {
-    const unsubscribe = subscribePostedProperties((items) => {
-      setPostedProperties(items);
+    const onPopState = () => {
+      setRoute(parseLocationPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateTo = useCallback((path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setRoute(parseLocationPath(path));
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  // Subscribe to published user-submitted properties
+  useEffect(() => {
+    const unsubscribe = subscribePublishedSubmittedProperties((records) => {
+      setSubmittedRecords(records);
     });
     return () => unsubscribe();
   }, []);
 
-  // Permanently purge removed listing IDs from Firestore once the owner signs in
+  // Automatically switch theme smoothly to blue when entering Residential Plots
   useEffect(() => {
-    if (!isAdmin) return;
-    REMOVED_POSTED_PROPERTY_IDS.forEach((id) => {
-      deletePostedProperty(id).catch(() => {
-        // Ignore if already deleted
-      });
-    });
-  }, [isAdmin]);
-
-  const handlePropertyPosted = useCallback((posted: FirestorePostedProperty) => {
-    setPostedProperties((prev) => [posted, ...prev.filter((item) => item.id !== posted.id)]);
-  }, []);
-
-  const handleDeletePostedProperty = useCallback(async (propertyId: string) => {
-    await deletePostedProperty(propertyId);
-    setPostedProperties((prev) => prev.filter((item) => item.id !== propertyId));
-  }, []);
-
-  // Automatically switch theme smoothly to blue when entering Residential Plots, and back to Forest Green when returning to Agricultural Land
-  useEffect(() => {
+    if (route.view !== 'home') return;
     let rafId = 0;
 
     const syncThemeWithScroll = () => {
@@ -117,7 +143,7 @@ export default function App() {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
     };
-  }, []);
+  }, [route.view]);
 
   const handleUploadPropertyImage = useCallback((propertyId: string | number, dataUrl: string) => {
     const key = String(propertyId);
@@ -134,32 +160,63 @@ export default function App() {
 
   const hydratedProperties = useMemo<Property[]>(() => {
     const getSortPriority = (prop: Property): number => {
-      if (String(prop.id).startsWith('post_')) return -1;
       if (prop.status === 'Sold Out' || prop.status === 'Sold') return 3;
       if (prop.status === 'Urgent Sale') return 0;
       if (prop.isFeatured) return 1;
+      if (prop.isUserSubmitted) return 1.5;
       return 2;
     };
 
-    const mappedPosted = postedProperties.map((docData, idx) =>
-      mapPostedPropertyToProperty(docData, idx)
-    );
-
-    const staticWithCustomImages = PROPERTIES.map((prop) => {
+    const staticMapped = PROPERTIES.map((prop) => {
+      const slug = getStaticPropertySlug(prop);
       const uploaded = customImages[String(prop.id)];
-      if (!uploaded) return prop;
+      if (!uploaded) return { ...prop, slug };
       return {
         ...prop,
+        slug,
         imageUrl: uploaded,
         heroImage: uploaded,
         gallery: [uploaded],
       };
     });
 
-    return [...mappedPosted, ...staticWithCustomImages].sort(
+    const submittedMapped = submittedRecords.map((record) =>
+      submittedPropertyToPropertyCard(record)
+    );
+
+    return [...submittedMapped, ...staticMapped].sort(
       (a, b) => getSortPriority(a) - getSortPriority(b)
     );
-  }, [customImages, postedProperties]);
+  }, [customImages, submittedRecords]);
+
+  // Resolve /property/:slug either from hydratedProperties or Firestore query
+  useEffect(() => {
+    if (route.view !== 'property') {
+      setDirectRouteProperty(null);
+      setDirectRouteLoading(false);
+      return;
+    }
+
+    const matched = hydratedProperties.find((p) => p.slug === route.slug);
+    if (matched) {
+      setDirectRouteProperty(matched);
+      setDirectRouteLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setDirectRouteLoading(true);
+    fetchPublishedPropertyBySlug(route.slug).then((fetched) => {
+      if (!cancelled) {
+        setDirectRouteProperty(fetched);
+        setDirectRouteLoading(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [route, hydratedProperties]);
 
   const residentialProperties = useMemo(
     () => hydratedProperties.filter((p) => p.category === 'residential'),
@@ -177,29 +234,6 @@ export default function App() {
       hydratedProperties.find((p) => String(p.id) === String(selectedPropertyIdForDetail)) || null
     );
   }, [hydratedProperties, selectedPropertyIdForDetail]);
-
-  // Support direct property links shared via WhatsApp (e.g., /?property=post_...)
-  const handledDeepLinkRef = useRef<string | null>(null);
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const linkedId = params.get('property');
-    if (!linkedId || handledDeepLinkRef.current === linkedId) return;
-
-    const match = hydratedProperties.find((p) => String(p.id) === linkedId);
-    if (match) {
-      handledDeepLinkRef.current = linkedId;
-      setSelectedPropertyIdForDetail(match.id);
-      const sectionId =
-        match.category === 'residential'
-          ? 'residential-plots-section'
-          : 'agricultural-land-section';
-      setActiveTheme(match.category === 'residential' ? 'residential' : 'agricultural');
-      const sectionEl = document.getElementById(sectionId);
-      if (sectionEl) {
-        sectionEl.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
-  }, [hydratedProperties]);
 
   const handleScrollToSection = (sectionId: string) => {
     if (sectionId === 'residential-plots-section') {
@@ -225,24 +259,45 @@ export default function App() {
   };
 
   const handleViewDetails = (property: Property) => {
-    setSelectedPropertyIdForDetail(property.id);
+    const slug = property.slug || getStaticPropertySlug(property);
+    navigateTo(`/property/${encodeURIComponent(slug)}`);
   };
 
   const handleCloseDetailModal = () => {
     setSelectedPropertyIdForDetail(null);
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('property')) {
-      params.delete('property');
-      const nextSearch = params.toString();
-      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
-      window.history.replaceState({}, '', nextUrl);
-    }
   };
 
   const handleBookFromCard = (property: Property) => {
     setSelectedPropertyForBooking(property);
     setIsBookingOpen(true);
   };
+
+  if (route.view === 'admin') {
+    return (
+      <AdminDashboard
+        onBackToSite={() => navigateTo('/')}
+        onOpenListing={(slug) => navigateTo(`/property/${encodeURIComponent(slug)}`)}
+      />
+    );
+  }
+
+  if (route.view === 'property') {
+    return (
+      <>
+        <PropertyDetailPage
+          property={directRouteProperty}
+          loading={directRouteLoading}
+          onBack={() => navigateTo('/')}
+          onBookNow={handleBookFromCard}
+        />
+        <BookVisitModal
+          isOpen={isBookingOpen}
+          onClose={handleCloseBooking}
+          selectedProperty={selectedPropertyForBooking}
+        />
+      </>
+    );
+  }
 
   return (
     <div
@@ -256,6 +311,7 @@ export default function App() {
       <Navbar
         activeTheme={activeTheme}
         onOpenBooking={() => handleOpenBooking(null)}
+        onOpenPostProperty={() => setIsPostPropertyOpen(true)}
         onScrollToSection={handleScrollToSection}
       />
 
@@ -267,7 +323,6 @@ export default function App() {
           onBookNow={handleBookFromCard}
           onViewDetails={handleViewDetails}
           onUploadImage={handleUploadPropertyImage}
-          onDeletePostedProperty={isAdmin ? handleDeletePostedProperty : undefined}
         />
 
         {/* Smooth Visual Theme Transition Bridge (Forest Green -> Professional Blue) */}
@@ -313,14 +368,7 @@ export default function App() {
           onBookNow={handleOpenBooking}
           onViewDetails={handleViewDetails}
           onUploadImage={handleUploadPropertyImage}
-          onDeletePostedProperty={isAdmin ? handleDeletePostedProperty : undefined}
           onScrollToAgricultural={() => handleScrollToSection('agricultural-land-section')}
-        />
-
-        {/* Post Your Property Section (Image, Type, Location, Price uploaded to website; Contact sent only to Owner WhatsApp) */}
-        <PostPropertySection
-          onPropertyPosted={handlePropertyPosted}
-          onViewSection={handleScrollToSection}
         />
 
         {/* Dedicated Property Comparison Matrix Table */}
@@ -350,13 +398,8 @@ export default function App() {
       <Footer
         onScrollToSection={handleScrollToSection}
         onOpenBooking={() => handleOpenBooking(null)}
-        isAdmin={isAdmin}
-        onAdminSignIn={() => {
-          void signInWithGoogle();
-        }}
-        onAdminSignOut={() => {
-          void signOut();
-        }}
+        onOpenPostProperty={() => setIsPostPropertyOpen(true)}
+        onOpenAdmin={() => navigateTo('/admin')}
       />
 
       {/* Detailed Property Specifications Modal */}
@@ -372,6 +415,13 @@ export default function App() {
         isOpen={isBookingOpen}
         onClose={handleCloseBooking}
         selectedProperty={selectedPropertyForBooking}
+      />
+
+      {/* Post Your Property Submission Modal */}
+      <PostPropertyModal
+        isOpen={isPostPropertyOpen}
+        onClose={() => setIsPostPropertyOpen(false)}
+        onViewPostedProperty={(slug) => navigateTo(`/property/${encodeURIComponent(slug)}`)}
       />
     </div>
   );
